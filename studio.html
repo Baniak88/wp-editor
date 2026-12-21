@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WWM Studio | Edytor HTML</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff1f6;color:#1a2236;font:14px system-ui,sans-serif}
+header,nav,.tools,footer,.bar{display:flex;gap:12px;align-items:center}
+header{padding:15px 22px;background:white;border-bottom:1px solid #dee2eb}
+.logo{font-size:18px;font-weight:750;letter-spacing:-.6px}
+.logo b{background:#5836da;padding:7px;color:white;border-radius:9px;margin-right:8px}
+button,input,a{font:inherit;color:inherit}button,a{cursor:pointer;border:1px solid #dde1ec;background:white;padding:9px 13px;border-radius:8px;font-weight:550;text-decoration:none}
+button:hover,a:hover{border-color:#765cea}.primary,.active{background:#5836da;border-color:#5836da;color:white}
+input[name=title]{width:32%;padding:8px;border:1px solid #dde1ec;border-radius:7px}
+main{display:grid;grid-template-columns:minmax(330px,34%) 1fr;min-height:calc(100vh - 70px)}
+aside{background:#151927;color:#ebefff;display:flex;flex-direction:column;padding:22px;gap:16px}
+.bar{justify-content:space-between}aside button{color:white;background:#272e42;border-color:#414966;font-size:13px}
+textarea{flex:1;min-height:280px;border:0;resize:none;font:14px/1.7 monospace;color:#bde9df;background:#10141f;padding:14px;border-radius:9px;tab-size:2}
+textarea:focus{outline:2px solid #9477ff}small{font-size:12px;line-height:1.6;color:#aeb8d1}
+section{min-width:0;padding:18px 4%;display:flex;flex-direction:column}nav{justify-content:space-between;margin-bottom:18px;flex-wrap:wrap}
+nav strong:before{content:"";display:inline-block;width:8px;height:8px;background:#17ae7d;border-radius:50%;margin-right:8px}
+.tools{gap:4px}iframe{border:0;background:white;box-shadow:0 6px 25px #24305810;width:100%;margin:auto;border-radius:10px;flex:1;min-height:480px}
+footer{justify-content:space-between;color:#68708a;font-size:12px;margin-top:14px}
+@media(max-width:780px){main{display:flex;flex-direction:column}header{padding:12px;flex-wrap:wrap;gap:8px}.logo{margin-right:auto}input[name=title]{width:100%;order:4}aside{padding:14px}textarea{min-height:180px;height:180px;flex:none}section{padding:14px}button,a{padding:8px;font-size:13px}}
+</style>
+<form method="post" action="#">
+<!--wp-fields-->
+<header><span class="logo"><b>W</b> WWM Studio</span><input aria-label="Tytuł strony" name="title" required value="Strona główna" style="margin-right:auto"><a href="#pages">Strony</a><button class="primary">Pobierz HTML</button></header>
+<main>
+<aside>
+<div class="bar"><strong>&lt;/&gt; &nbsp; Kod HTML</strong><button type="button" id="openFile">↑ Wczytaj plik</button></div>
+<input type="file" hidden accept=".html,.htm,text/html" id="file">
+<textarea name="fragment" required aria-label="Kod HTML" spellcheck="false" id="code"><div style="background:#e5defb;color:#21183b;padding:7%;font-family:Arial,sans-serif">
+  <div style="font-size:18px;font-weight:bold">✳ &nbsp; Forma Studio</div>
+  <div style="margin-top:12%;font-size:12px;letter-spacing:2px">PROJEKTOWANIE WNĘTRZ</div>
+  <h1 style="font-size:10vw;line-height:1.02;letter-spacing:-0.06em;margin:4% 0">
+    Przestrzeń<br>po Twojemu.
+  </h1>
+  <p style="font-size:18px;line-height:1.55;max-width:390px">
+    Projektujemy wnętrza dopasowane do tego, jak mieszkasz i odpoczywasz.
+  </p>
+  <a href="#kontakt" style="display:inline-block;background:#251740;color:white;padding:16px 24px;border-radius:36px;text-decoration:none;margin:4% 0">Porozmawiajmy &nbsp; →</a>
+</div>
+<div id="kontakt" style="padding:7%;font:20px Arial">Napisz do nas &nbsp; · &nbsp; studio@example.com</div></textarea>
+<div class="bar"><button id="clear" type="button">Wyczyść</button><button id="undo" type="button">Przywróć przykład</button></div>
+<small>Wklej fragment HTML ze stylami w atrybutach style. WordPress filtruje kod przy zapisie. Skrypty i zewnętrzne zasoby są zablokowane w podglądzie.</small>
+</aside>
+<section>
+<nav><strong>Podgląd na żywo</strong><div class="tools"><button type="button" class="active" data-width="100%">Komputer</button><button type="button" data-width="768px">Tablet</button><button type="button" data-width="390px">Telefon</button></div></nav>
+<iframe title="Podgląd HTML" sandbox="" referrerpolicy="no-referrer"></iframe>
+<footer><span id="size"></span><span id="count"></span></footer>
+</section>
+</main>
+</form>
+<script>
+const $=s=>document.querySelector(s), code=$('#code'), frame=$('iframe'), file=$('#file'), form=$('form');
+const demo=!form.elements._wpnonce;
+if(demo)$('header a').hidden=true;
+function render(){
+ frame.srcdoc='<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; base-uri \'none\'; form-action \'none\'"><style>body{margin:0}img{max-width:100%}</style>'+code.value.replace(/<meta\b[^>]*>/gi,'');
+ $('#count').textContent=code.value.length+' znaków';
+ code.setCustomValidity('');
+}
+new ResizeObserver(()=>$('#size').textContent=frame.clientWidth+' px').observe(frame);
+code.oninput=render;
+$('#clear').onclick=()=>{code.value='';render();code.focus()};
+$('#undo').onclick=()=>{code.value=code.defaultValue;render()};
+$('#openFile').onclick=()=>file.click();
+file.onchange=async()=>{
+ const f=file.files[0]; if(!f)return;
+ file.value='';
+ if(f.size>1048576)return alert('Maksymalny rozmiar to 1 MB.');
+ const text=await f.text();
+ const body=text.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
+ code.value=body?body[1]:text;render();
+};
+for(const btn of document.querySelectorAll('[data-width]'))btn.onclick=()=>{
+ $('.active').classList.remove('active');btn.classList.add('active');frame.style.maxWidth=btn.dataset.width;
+};
+form.onsubmit=e=>{
+ if(!demo){
+  if(/<!--|<(script|style|iframe|head|html)\b/i.test(code.value)){
+   e.preventDefault();code.setCustomValidity('Usuń komentarze, skrypty, iframe i znaczniki dokumentu. Użyj stylów inline.');code.reportValidity();
+  }
+  return;
+ }
+ e.preventDefault();
+ const a=document.createElement('a');a.download='fragment.html';
+ a.href=URL.createObjectURL(new Blob([code.value],{type:'text/html'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+render();
+</script></html>
