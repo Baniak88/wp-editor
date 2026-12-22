@@ -22,7 +22,7 @@ add_action( 'enqueue_block_editor_assets', function () {
     if ( ! $post || ! in_array( $post->post_type, types(), true ) || ! current_user_can( 'edit_post', $post->ID ) || limited() ) return;
     wp_enqueue_script( 'wwm-sections', plugins_url( 'blocks.js', __FILE__ ), [
         'wp-plugins', 'wp-editor', 'wp-edit-post', 'wp-blocks', 'wp-element', 'wp-data', 'wp-components',
-    ], '1.0.0-beta.3', true );
+    ], '1.0.0-beta.4', true );
     $config = [ 'brand' => brand(), 'en' => option('language') === 'en', 'seo' => seo_snapshot( $post->ID ) ];
     wp_add_inline_script( 'wwm-sections', 'window.wwmBlocks=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
 } );

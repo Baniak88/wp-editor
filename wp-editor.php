@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WWM Content Editor
  * Description: Edycja tekstu ze stylami Elementora, kopie blokowe i studio HTML.
- * Version: 1.0.0-beta.3
+ * Version: 1.0.0-beta.4
  * Update URI: https://github.com/Baniak88/wp-editor
  * Requires at least: 6.5
  * Requires PHP: 7.4
@@ -108,7 +108,7 @@ add_action( 'enqueue_block_editor_assets', function () {
     ];
     wp_enqueue_script( 'wwm-content', plugins_url( 'import.js', __FILE__ ),
         [ 'wp-blocks', 'wp-block-library', 'wp-data', 'wp-dom-ready', 'wp-editor', 'wp-components', 'wp-element' ],
-        '1.0.0-beta.3', true );
+        '1.0.0-beta.4', true );
     wp_add_inline_script( 'wwm-content', 'window.wwmImport=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
 } );
 
@@ -124,8 +124,10 @@ add_action( 'admin_menu', function () {
                 'lang="pl"' => 'lang="en-GB"', 'Strony' => 'Pages', 'Tytuł strony' => 'Page title', 'Strona główna' => 'Home',
                 'Kod HTML' => 'HTML code', 'Edytor HTML' => 'HTML editor', 'Wczytaj plik' => 'Load file', 'Wyczyść' => 'Clear',
                 'Przywróć przykład' => 'Restore example', 'Podgląd na żywo' => 'Live preview', 'Komputer' => 'Desktop', 'Telefon' => 'Mobile',
-                'Podgląd HTML' => 'HTML preview', ' znaków' => ' characters', 'Maksymalny rozmiar to 1 MB.' => 'Maximum file size is 1 MB.',
-                'Wklej fragment HTML ze stylami w atrybutach style. WordPress filtruje kod przy zapisie. Skrypty i zewnętrzne zasoby są zablokowane w podglądzie.' => 'Paste HTML with inline styles. WordPress filters saved content. Scripts and external resources are blocked in the preview.',
+                'Podgląd HTML' => 'HTML preview', ' znaków' => ' characters', 'Cofnij zamianę' => 'Undo replacement', 'Kod wyczyszczony.' => 'Code cleared.', 'Wczytano przykład.' => 'Example loaded.',
+                'Wrócono do poprzedniego kodu.' => 'Previous code restored.', 'Wybierz plik HTML.' => 'Choose an HTML file.', 'Wczytano plik: ' => 'File loaded: ',
+                'Usuń komentarze, skrypty, iframe i znaczniki dokumentu. Użyj stylów inline.' => 'Remove comments, scripts, iframes and document tags. Use inline styles.', 'Maksymalny rozmiar to 1 MB.' => 'Maximum file size is 1 MB.',
+                'Wklej fragment HTML ze stylami w atrybutach style albo upuść plik na pole kodu. WordPress filtruje kod przy zapisie. Skrypty i zewnętrzne zasoby są zablokowane w podglądzie.' => 'Paste HTML with inline styles or drop a file on the code field. WordPress filters saved content. Scripts and external resources are blocked in the preview.',
             ] );
         }
         echo strtr( $template, [

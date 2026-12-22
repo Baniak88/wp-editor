@@ -1,14 +1,27 @@
-# WWM Content Editor 1.0.0-beta.3
+# WWM Content Editor 1.0.0-beta.4
 
-**[Pobierz wp-editor-1.0.0-beta.3.zip](https://github.com/Baniak88/wp-editor/raw/refs/heads/main/downloads/wp-editor-1.0.0-beta.3.zip)**
+**[Pobierz wp-editor-1.0.0-beta.4.zip](https://github.com/Baniak88/wp-editor/raw/refs/heads/main/downloads/wp-editor-1.0.0-beta.4.zip)**
 
 W WordPressie wybierz **Wtyczki → Dodaj wtyczkę → Wyślij wtyczkę na serwer**. Wskaż pobrany ZIP bez rozpakowywania. Do instalacji użyj paczki z folderu `downloads`. Opcja GitHub „Code → Download ZIP” pobiera całe repozytorium.
 
 Suma SHA-256 paczki instalacyjnej
 
-`a9e599b02229eb2dc1326a6ddb7b8f06c31a7573430bfb8f4a3f436dd57ca9f4`
+`e300ae05e94e579b0560c8197b372a497b26950ea57401c1c8de95be55bd23dc`
 
 Wersja testowa dla WordPressa 6.5+ z edytorem blokowym i PHP 7.4+. Przetestuj na kopii witryny. Wgraj ZIP w menu Wtyczki → Dodaj wtyczkę i aktywuj.
+
+## Beta 4 · wygodniejsza obsługa
+
+- **WWM Studio** otwiera się listą stron z Elementora z wyszukiwarką i przyciskiem Edytuj. Diagnostyka rozwija się sama, gdy coś wymaga sprawdzenia.
+- **Zapis** pokazuje listę zmienianych elementów w oknie edytora. Po zapisie wracasz do tego samego elementu, szerokości i miejsca na stronie.
+- **Błędy** treści, linku, rozmiaru i CSS widać przy polu podczas pisania. Próba zapisu prowadzi do pola, które trzeba poprawić.
+- **Niezapisane zmiany** wracają same po odświeżeniu. Możesz je odrzucić jednym przyciskiem i cofnąć tę decyzję.
+- **Kolory** bez ustawionej wartości są oznaczone jako puste. Każdy kolor można usunąć osobno.
+- **Struktura** pomija kontenery z jednym elementem, a pozostałe podpisuje ich pierwszym tekstem.
+- **Telefon** ma większe przyciski. SEO, historia i pozostałe narzędzia są w wyszukiwarce poleceń (ikona lupy).
+- **HTML Studio** przyjmuje plik upuszczony na pole kodu, cofa wyczyszczenie lub zamianę kodu i ostrzega przed wyjściem bez zapisania.
+
+Wersję beta 4 sprawdzono w przeglądarce na WordPressie 6.9.4 z atrapą Elementora, która odtwarza układ jego HTML. Nie sprawdzono jej z prawdziwym Elementorem. Wyniki testów poniżej dotyczą wcześniejszych wersji.
 
 ## Beta 3 · kontrola SEO i integracje
 
@@ -44,7 +57,7 @@ Najpierw wykonaj pełną kopię zapasową. Na witrynie testowej wybierz Wtyczki 
 - **Strony → WWM Studio**. Administrator ma diagnostykę wersji, domen, pamięci podręcznej i obecności wybranych dodatków. Panel zawiera skróty do natywnych narzędzi menu, nagłówka i stopki. Dostępność zależy od motywu. Ustaw nazwę, adres HTTPS logo oraz język głównego interfejsu. Część komunikatów technicznych i przykładów pozostaje po polsku.
 - **Tryb klienta**. Dla osób bez uprawnienia manage_options ogranicza WWM do tekstu i zdjęć. Nie dodaje uprawnień do witryny. Nie zmienia dostępu do innych edytorów ani biblioteki plików. Przydziel odpowiednią rolę WordPressa.
 - **Gutenberg**. Wybierz panel WWM Studio z menu edytora. Dodaj baner, usługi, kontakt lub FAQ. Przeciągaj, duplikuj lub przesuwaj główne bloki strzałkami. Sprawdź kotwice po powieleniu. Użyj standardowego zapisu WordPressa. Nowe sekcje są blokami WordPressa. Nie zmieniają danych Elementora.
-- **Elementor**. Działa na stronach, wpisach oraz pojedynczych produktach WooCommerce z własnym dokumentem Elementora. Widżety dynamiczne i globalne szablony produktów pozostają poza zakresem. W panelu Odstępy, tło i CSS użyj fioletowego zapisu w WWM. Opcje układu nie są przenoszone do źródła Elementora. Pole CSS obsługuje pojedyncze deklaracje dla wybranego widżetu bez selektorów, funkcji, importów i adresów URL. Przykład `border: 1px solid #ccc; text-align: center;`.
+- **Elementor**. Działa na stronach, wpisach oraz pojedynczych produktach WooCommerce z własnym dokumentem Elementora. Widżety dynamiczne i globalne szablony produktów pozostają poza zakresem. W panelu Odstępy, tło i CSS użyj żółtego przycisku Zapisz w WWM. Opcje układu nie są przenoszone do źródła Elementora. Pole CSS obsługuje pojedyncze deklaracje dla wybranego widżetu bez selektorów, funkcji, importów i adresów URL. Przykład `border: 1px solid #ccc; text-align: center;`.
 - **Szkic**. Po krótkiej przerwie w pisaniu WWM zapisuje szkic edycji wizualnej w bieżącej karcie i tymczasowo na serwerze dla bieżącego użytkownika. Szkic serwerowy wygasa po maksymalnie 24 godzinach, może zniknąć wcześniej po opróżnieniu pamięci podręcznej. Nie publikuje zmian. Nie zastępuje kopii zapasowej.
 - **WooCommerce**. W klasycznym panelu produktu karta WWM pokazuje SKU, status zapasów i brak zdjęcia. Zarządzanie cenami, zamówieniami i wariantami pozostaje w WooCommerce.
 - **SEO**. Podgląd ostatniego zapisanego tytułu i opisu Yoast SEO lub Rank Math. Pola mogą zawierać zmienne. Ich edycja pozostaje w danej wtyczce.
@@ -62,7 +75,7 @@ Do tego trybu potrzebujesz WordPressa 6.7+, aktywnego Elementora oraz uprawnień
 
 ### Dwa sposoby zapisu
 
-- **Zapisz w WWM** (fioletowy, Ctrl+S) zachowuje osobne podmiany. Wyłączenie WWM usuwa ich efekt na stronie.
+- **Zapisz w WWM** (żółty, Ctrl+S) zachowuje osobne podmiany. Wyłączenie WWM usuwa ich efekt na stronie.
 - **Zapisz w Elementorze** (zielony) przenosi wszystkie podmiany z podglądu do dokumentu Elementora, również zmiany wcześniej zapisane w WWM. Wymaga uprawnień do edycji dokumentu. Przed zapisem zamknij inne karty edytora. Po zapisie otwórz Elementor ponownie. Zmiany zostają po wyłączeniu WWM. Podmiany WWM dla poprzedniej wersji źródła stają się nieaktywne.
 
 Trwały zapis aktualizuje _elementor_data i unieważnia pamięć podręczną dokumentu oraz jego CSS. Nie uruchamia pełnego cyklu zapisu Elementora. Synchronizacja post_content zależy od rodzaju dokumentu i jego treści. WWM nie przebudowuje samodzielnie indeksów wyszukiwania ani metadanych SEO. Rozmiar mobilny w Elementorze zależy od konfiguracji punktów przerwania. Przy powiązaniach ze stylami globalnymi, lokalnej zmianie ALT różnej od wartości w bibliotece lub niejednoznacznej strukturze zapis może być zablokowany. Użyj wtedy zapisu w WWM. Zapis bezpośredni wymaga aktywnego Elementora.
@@ -77,7 +90,7 @@ Przed zapisem użyj strzałek cofania i ponawiania. Po odświeżeniu tej samej k
 
 ### Zgodność
 
-W trybie fioletowego przycisku WWM zapisuje zmiany oddzielnie od danych Elementora. Po wyłączeniu WWM widać oryginał. Edycja w Elementorze może zawiesić wszystkie podmiany na stronie. Ponowny zapis w WWM po zmianie źródła rozpoczyna nową historię. Edytor sprawdza wersję źródła i podmian, ale nie śledzi zmian motywu, globalnego CSS ani innych wtyczek. Starsze opublikowane podmiany 0.2 są odczytywane. Prywatne podglądy 0.2 nie są importowane.
+Po użyciu żółtego przycisku WWM zapisuje zmiany oddzielnie od danych Elementora. Po wyłączeniu WWM widać oryginał. Edycja w Elementorze może zawiesić wszystkie podmiany na stronie. Ponowny zapis w WWM po zmianie źródła rozpoczyna nową historię. Edytor sprawdza wersję źródła i podmian, ale nie śledzi zmian motywu, globalnego CSS ani innych wtyczek. Starsze opublikowane podmiany 0.2 są odczytywane. Prywatne podglądy 0.2 nie są importowane.
 
 Podmiany dotyczą pojedynczych dokumentów na froncie. Nie zmieniają indeksu wyszukiwarki WordPressa, eksportu Elementora, SEO ani kanałów RSS. Obsługiwane są statyczne nagłówki, teksty, etykiety przycisków, pojedyncze zdjęcia i pojedyncze istniejące linki. Rozpoznawanie tekstów w blokach z ikoną, blokach ze zdjęciem i opiniach jest eksperymentalne. WWM pomija treści dynamiczne, shortcode i nierozpoznane struktury. Jeśli podmieniane elementy przestaną pasować do HTML, strona pokaże oryginał.
 

@@ -8,25 +8,25 @@ header{padding:15px 22px;background:#1b1e24;border-bottom:1px solid #111318}
 .logo{font-size:18px;font-weight:750;letter-spacing:-.6px}
 .logo b{background:#ffda61;padding:9px;color:#191b20;border-radius:4px;margin-right:8px}
 button,input,a{font:inherit;color:inherit}button,a{cursor:pointer;border:1px solid #3b404b;background:#282d35;padding:9px 13px;border-radius:8px;font-weight:550;text-decoration:none}
-button:hover,a:hover{border-color:#ffda61}.primary,.active{background:#ffda61;border-color:#ffda61;color:#16191d}
-input[name=title]{width:32%;padding:8px;border:1px solid #414651;background:#14171c;border-radius:5px}
+button:hover,a:hover{border-color:#ffda61}button:disabled{opacity:.45;cursor:default;border-color:#3b404b}:is(button,a,input):focus-visible{outline:2px solid #ffda61;outline-offset:2px}.primary,.active{background:#ffda61;border-color:#ffda61;color:#16191d}
+.title{display:flex;align-items:center;gap:10px;flex:1;max-width:520px;margin-right:auto;color:#b7bec9}.title input{flex:1;min-width:0;padding:8px 10px;border:1px solid #5d6472;background:#14171c;color:#eef0f4;border-radius:5px}
 main{display:grid;grid-template-columns:minmax(330px,34%) 1fr;min-height:calc(100vh - 70px)}
 aside{background:#23262d;color:#ebefff;display:flex;flex-direction:column;padding:22px;gap:16px}
 .bar{justify-content:space-between}aside button{color:white;background:#30343d;border-color:#414966;font-size:13px}
 textarea{flex:1;min-height:280px;border:0;resize:none;font:14px/1.7 monospace;color:#bde9df;background:#16191e;padding:14px;border-radius:9px;tab-size:2}
-textarea:focus{outline:2px solid #ffda61}small{font-size:12px;line-height:1.6;color:#aeb8d1}
+textarea:focus{outline:2px solid #ffda61}textarea.drop{outline:2px dashed #ffda61;outline-offset:-6px}#message{min-height:20px;margin:0;font-size:13px;color:#d9dee7}#message.bad{color:#ff9d92}small{font-size:13px;line-height:1.6;color:#b7bec9}
 section{min-width:0;padding:14px 18px;display:flex;flex-direction:column}nav{justify-content:space-between;margin-bottom:18px;flex-wrap:wrap}
 nav strong:before{content:"";display:inline-block;width:8px;height:8px;background:#17ae7d;border-radius:50%;margin-right:8px}
 .tools{gap:4px}iframe{border:0;background:white;box-shadow:0 6px 25px #24305810;width:100%;margin:auto;border-radius:2px;flex:1;min-height:480px}
-footer{justify-content:space-between;color:#c5cad3;font-size:12px;margin-top:14px}
-@media(max-width:780px){main{display:flex;flex-direction:column}header{padding:12px;flex-wrap:wrap;gap:8px}.logo{margin-right:auto}input[name=title]{width:100%;order:4}aside{padding:14px}textarea{min-height:180px;height:180px;flex:none}section{padding:14px}button,a{padding:8px;font-size:13px}}
+footer{justify-content:space-between;color:#c5cad3;font-size:13px;margin-top:14px}
+@media(max-width:780px){main{display:flex;flex-direction:column}header{padding:12px;flex-wrap:wrap;gap:8px}.logo{margin-right:auto}.title{order:4;flex:1 0 100%;max-width:none}.title input,textarea{font-size:16px}aside{padding:14px}textarea{min-height:180px;height:180px;flex:none}section{padding:14px}button,a{padding:10px 12px;font-size:13px}}
 </style>
 <form method="post" action="#">
 <!--wp-fields-->
-<header><span class="logo"><b>W</b> WWM Studio</span><input aria-label="Tytuł strony" name="title" required value="Strona główna" style="margin-right:auto"><a href="#pages">Strony</a><button class="primary">Pobierz HTML</button></header>
+<header><span class="logo"><b>W</b> WWM Studio</span><label class="title">Tytuł strony<input name="title" required value="Strona główna"></label><a href="#pages">Strony</a><button class="primary">Pobierz HTML</button></header>
 <main>
 <aside>
-<div class="bar"><strong>&lt;/&gt; &nbsp; Kod HTML</strong><button type="button" id="openFile">↑ Wczytaj plik</button></div>
+<div class="bar"><strong>&lt;/&gt; &nbsp; Kod HTML</strong><button type="button" id="openFile">Wczytaj plik</button></div>
 <input type="file" hidden accept=".html,.htm,text/html" id="file">
 <textarea name="fragment" required aria-label="Kod HTML" spellcheck="false" id="code"><div style="background:#e5defb;color:#21183b;padding:7%;font-family:Arial,sans-serif">
   <div style="font-size:18px;font-weight:bold">✳ &nbsp; Forma Studio</div>
@@ -40,27 +40,36 @@ footer{justify-content:space-between;color:#c5cad3;font-size:12px;margin-top:14p
   <a href="#kontakt" style="display:inline-block;background:#251740;color:white;padding:16px 24px;border-radius:36px;text-decoration:none;margin:4% 0">Porozmawiajmy &nbsp; →</a>
 </div>
 <div id="kontakt" style="padding:7%;font:20px Arial">Napisz do nas &nbsp; · &nbsp; studio@example.com</div></textarea>
-<div class="bar"><button id="clear" type="button">Wyczyść</button><button id="undo" type="button">Przywróć przykład</button></div>
-<small>Wklej fragment HTML ze stylami w atrybutach style. WordPress filtruje kod przy zapisie. Skrypty i zewnętrzne zasoby są zablokowane w podglądzie.</small>
+<p id="message" role="status"></p>
+<div class="bar"><button id="clear" type="button">Wyczyść</button><button id="undo" type="button">Przywróć przykład</button><button id="back" type="button" disabled style="margin-left:auto">Cofnij zamianę</button></div>
+<small>Wklej fragment HTML ze stylami w atrybutach style albo upuść plik na pole kodu. WordPress filtruje kod przy zapisie. Skrypty i zewnętrzne zasoby są zablokowane w podglądzie.</small>
 </aside>
 <section>
-<nav><strong>Podgląd na żywo</strong><div class="tools"><button type="button" class="active" data-width="100%">Komputer</button><button type="button" data-width="768px">Tablet</button><button type="button" data-width="390px">Telefon</button></div></nav>
+<nav><strong>Podgląd na żywo</strong><div class="tools"><button type="button" class="active" aria-pressed="true" data-width="100%">Komputer</button><button type="button" aria-pressed="false" data-width="768px">Tablet</button><button type="button" aria-pressed="false" data-width="390px">Telefon</button></div></nav>
 <iframe title="Podgląd HTML" sandbox="" referrerpolicy="no-referrer"></iframe>
 <footer><span id="size"></span><span id="count"></span></footer>
 </section>
 </main>
 </form>
 <script>
-const $=s=>document.querySelector(s), code=$('#code'), frame=$('iframe'), file=$('#file'), form=$('form');
+const $=s=>document.querySelector(s), code=$('#code'), frame=$('iframe'), file=$('#file'), form=$('form'), note=$('#message');
+let previous=null, sending=false;
 const demo=!form.elements._wpnonce;
 if(demo)$('header a').hidden=true;
+function say(text,bad){note.textContent=text;note.classList.toggle('bad',!!bad);}
+// Clear, example and file loading replace all code. Keep the last version so the step can be undone.
+function swap(text,message){
+ if(text===code.value)return;
+ previous=code.value;$('#back').disabled=false;
+ code.value=text;render();say(message);
+}
 function render(){
  frame.srcdoc='<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; base-uri \'none\'; form-action \'none\'"><style>body{margin:0}img{max-width:100%}</style>'+code.value.replace(/<meta\b[^>]*>/gi,'');
  $('#count').textContent=code.value.length+' znaków';
  code.setCustomValidity('');
 }
 new ResizeObserver(()=>$('#size').textContent=frame.clientWidth+' px').observe(frame);
-code.oninput=render;
+code.oninput=()=>{render();say('');};
 code.addEventListener('keydown',event=>{
  if(event.key==='Tab'&&!event.shiftKey&&!event.ctrlKey&&!event.altKey){
   event.preventDefault();
@@ -74,30 +83,36 @@ document.addEventListener('keydown',event=>{
   form.requestSubmit();
  }
 });
-$('#clear').onclick=()=>{code.value='';render();code.focus()};
-$('#undo').onclick=()=>{code.value=code.defaultValue;render()};
+$('#clear').onclick=()=>{swap('','Kod wyczyszczony.');code.focus()};
+$('#undo').onclick=()=>swap(code.defaultValue,'Wczytano przykład.');
+$('#back').onclick=()=>{const text=previous;previous=code.value;code.value=text;render();say('Wrócono do poprzedniego kodu.');};
 $('#openFile').onclick=()=>file.click();
-file.onchange=async()=>{
- const f=file.files[0]; if(!f)return;
- file.value='';
- if(f.size>1048576)return alert('Maksymalny rozmiar to 1 MB.');
+async function load(f){
+ if(!f)return;
+ if(!/\.html?$/i.test(f.name))return say('Wybierz plik HTML.',true);
+ if(f.size>1048576)return say('Maksymalny rozmiar to 1 MB.',true);
  const text=await f.text();
  const body=text.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
- code.value=body?body[1]:text;render();
-};
+ swap(body?body[1]:text,'Wczytano plik: '+f.name);
+}
+file.onchange=()=>{const f=file.files[0];file.value='';load(f);};
+code.ondragover=e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();code.classList.add('drop');}};
+code.ondragleave=()=>code.classList.remove('drop');
+code.ondrop=e=>{code.classList.remove('drop');if(e.dataTransfer.files.length){e.preventDefault();load(e.dataTransfer.files[0]);}};
 for(const btn of document.querySelectorAll('[data-width]'))btn.onclick=()=>{
- $('.active').classList.remove('active');btn.classList.add('active');frame.style.maxWidth=btn.dataset.width;
+ const old=$('.active');old.classList.remove('active');old.setAttribute('aria-pressed','false');btn.classList.add('active');btn.setAttribute('aria-pressed','true');frame.style.maxWidth=btn.dataset.width;
 };
 form.onsubmit=e=>{
  if(!demo){
   if(/<!--|<(script|style|iframe|head|html)\b/i.test(code.value)){
    e.preventDefault();code.setCustomValidity('Usuń komentarze, skrypty, iframe i znaczniki dokumentu. Użyj stylów inline.');code.reportValidity();
-  }
+  } else sending=true;
   return;
  }
  e.preventDefault();
  const a=document.createElement('a');a.download='fragment.html';
  a.href=URL.createObjectURL(new Blob([code.value],{type:'text/html'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
+window.addEventListener('beforeunload',e=>{if(!demo&&!sending&&code.value!==code.defaultValue&&code.value.trim()){e.preventDefault();e.returnValue='';}});
 render();
 </script></html>
