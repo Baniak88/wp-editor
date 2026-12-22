@@ -1,14 +1,24 @@
-# WWM Content Editor 1.0.0-beta.5
+# WWM Content Editor 1.0.0-beta.6
 
-**[Pobierz wp-editor-1.0.0-beta.5.zip](https://github.com/Baniak88/wp-editor/raw/refs/heads/main/downloads/wp-editor-1.0.0-beta.5.zip)**
+**[Pobierz wp-editor-1.0.0-beta.6.zip](https://github.com/Baniak88/wp-editor/raw/refs/heads/main/downloads/wp-editor-1.0.0-beta.6.zip)**
 
 W WordPressie wybierz **Wtyczki → Dodaj wtyczkę → Wyślij wtyczkę na serwer**. Wskaż pobrany ZIP bez rozpakowywania. Do instalacji użyj paczki z folderu `downloads`. Opcja GitHub „Code → Download ZIP” pobiera całe repozytorium.
 
 Suma SHA-256 paczki instalacyjnej
 
-`cb3d1924b29514f745d61bf2c4129f9a021c558587c3831cb35b982117e09580`
+`672ab1a45239305520b4de693ecf3e0d4b8392df37169d06c59a7dbf9b299e0d`
 
 Wersja testowa dla WordPressa 6.5+ z edytorem blokowym i PHP 7.4+. Przetestuj na kopii witryny. Wgraj ZIP w menu Wtyczki → Dodaj wtyczkę i aktywuj.
+
+## Beta 6 · efekty w szablonach
+
+- Szablony i efekty są częścią paczki wtyczki. Instalujesz jeden ZIP.
+- Ilustracja na początku strony ma osobny efekt w każdym szablonie: obrót talerza, malowanie ściany, wysuwany łuk, otwierany kadr albo pochylenie za kursorem.
+- Dalsze sekcje, karty, pozycje cennika i pytania pojawiają się kolejno podczas przewijania. Karty i przyciski reagują na kursor.
+- Efekty widać na stronie i w jej podglądzie, nie w edytorze. Pliki ładują się tylko na stronach z sekcjami szablonów.
+- Osoby z włączonym ograniczeniem ruchu w systemie widzą stronę bez animacji. Po wyłączeniu wtyczki lub skryptów cała treść pozostaje widoczna.
+- Aby wyłączyć efekt w sekcji, usuń klasę `wwm-fx` w ustawieniach bloku: Zaawansowane → Dodatkowe klasy CSS.
+- Strony utworzone w wersji beta 5 nie mają tych klas. Utwórz stronę ponownie lub dodaj klasę `wwm-fx` do głównych grup.
 
 ## Beta 5 · szablony stron
 

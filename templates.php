@@ -55,6 +55,7 @@ function tpl_group( $inner, $style = [], $layout = [ 'type' => 'default' ], $att
     $attrs['layout'] = $layout;
     array_unshift( $class, 'wp-block-group' );
     if ( isset( $attrs['align'] ) ) $class[] = 'align' . $attrs['align'];
+    if ( isset( $attrs['className'] ) ) $class[] = $attrs['className'];
     return tpl_block( 'core/group', $attrs, tpl_tag( 'div', $class, $css, $inner, $anchor ? ' id="' . $anchor . '"' : '' ) );
 }
 
@@ -63,7 +64,7 @@ function tpl_band( $inner, $bg, $ink, $anchor = '', $top = 'clamp(48px,7vw,96px)
     return tpl_group( $inner, [
         'color' => [ 'background' => $bg, 'text' => $ink ],
         'spacing' => [ 'padding' => [ 'top' => $top, 'right' => '24px', 'bottom' => $bottom ?? $top, 'left' => '24px' ], 'margin' => [ 'top' => '0', 'bottom' => '0' ] ],
-    ], [ 'type' => 'constrained', 'contentSize' => '1120px' ], [ 'align' => 'full' ] + ( $anchor ? [ 'anchor' => $anchor ] : [] ) );
+    ], [ 'type' => 'constrained', 'contentSize' => '1120px' ], [ 'align' => 'full', 'className' => 'wwm-fx' ] + ( $anchor ? [ 'anchor' => $anchor ] : [] ) );
 }
 
 function tpl_heading( $text, $level, $size, $color, $more = [], $center = false ) {
@@ -96,11 +97,11 @@ function tpl_buttons( $buttons, $radius = '4px', $center = false ) {
     return tpl_block( 'core/buttons', $center ? [ 'layout' => [ 'type' => 'flex', 'justifyContent' => 'center' ] ] : [], '<div class="wp-block-buttons">' . $html . '</div>' );
 }
 
-function tpl_image( $image, $ratio, $radius = '0px', $align = '' ) {
+function tpl_image( $image, $ratio, $radius = '0px', $effect = '' ) {
     $attrs = [ 'aspectRatio' => $ratio, 'scale' => 'cover', 'sizeSlug' => 'full', 'linkDestination' => 'none', 'style' => [ 'border' => [ 'radius' => $radius ] ] ];
     if ( $image['id'] ) $attrs = [ 'id' => $image['id'] ] + $attrs;
-    if ( $align ) $attrs['align'] = $align;
-    return tpl_block( 'core/image', $attrs, '<figure class="wp-block-image ' . ( $align ? 'align' . $align . ' ' : '' ) . 'size-full has-custom-border"><img src="' . esc_url( $image['url'] ) . '" alt="' . esc_attr( $image['alt'] ) . '"'
+    if ( $effect ) $attrs['className'] = 'wwm-fx-' . $effect;
+    return tpl_block( 'core/image', $attrs, '<figure class="wp-block-image ' . 'size-full has-custom-border' . ( $effect ? ' wwm-fx-' . $effect : '' ) . '"><img src="' . esc_url( $image['url'] ) . '" alt="' . esc_attr( $image['alt'] ) . '"'
         . ( $image['id'] ? ' class="wp-image-' . (int) $image['id'] . '"' : '' ) . ' style="border-radius:' . $radius . ';aspect-ratio:' . $ratio . ';object-fit:cover"/></figure>' );
 }
 
@@ -165,7 +166,7 @@ function template_content( $key, $image, $top ) {
                 [ tpl_heading( label( 'Domowy makaron i stół dla całej rodziny', 'Fresh pasta and a table for the whole family' ), $top, $big, $plum, $serif )
                     . tpl_text( label( 'Gotujemy codziennie od rana. Karta jest krótka i zmienia się razem z sezonem.', 'We cook from scratch every morning. The menu is short and follows the seasons.' ), '20px' )
                     . tpl_buttons( [ [ label( 'Zarezerwuj stolik', 'Book a table' ), '#rezerwacja', $plum, $white ], [ label( 'Zobacz menu', 'See the menu' ), '#menu', $white, $plum ] ], '40px' ), '50%' ],
-                [ tpl_image( $image, '4/5', '18px' ), '50%' ],
+                [ tpl_image( $image, '4/5', '18px', 'turn' ), '50%' ],
             ], '56px', true ), $sun, $plum )
         . tpl_band( tpl_heading( 'Menu', 2, $mid, $plum, $serif ) . tpl_columns( [
                 [ tpl_heading( label( 'Makarony', 'Pasta' ), 3, '24px', $plum, $serif ) . tpl_rows( [
@@ -201,7 +202,7 @@ function template_content( $key, $image, $top ) {
         return tpl_band( tpl_columns( [
                 [ tpl_heading( label( 'Remont od projektu do odbioru kluczy', 'Your renovation, from first plan to final keys' ), $top, $big, $black, $bold ), '64%' ],
                 [ tpl_text( label( 'Mieszkania, domy i lokale. Jedna ekipa, jeden kosztorys i jedna osoba do kontaktu.', 'Flats, houses and shops. One team, one quote and one person to call.' ), '19px' ) . tpl_buttons( [ [ label( 'Zamów wycenę', 'Get a quote' ), '#kontakt', $orange, $black ] ], '0px' ), '36%' ],
-            ], '48px', true ) . tpl_image( $image, '21/9' ), $white, $black, '', 'clamp(40px,6vw,80px)' )
+            ], '48px', true ) . tpl_image( $image, '21/9', '0px', 'paint' ), $white, $black, '', 'clamp(40px,6vw,80px)' )
         . tpl_band( tpl_heading( label( 'Co robimy', 'What we do' ), 2, $mid, $black, $bold ) . tpl_columns( [
                 $service( label( 'Łazienki', 'Bathrooms' ), label( 'Hydraulika, izolacja, płytki i montaż wyposażenia.', 'Plumbing, waterproofing, tiling and fitting.' ) ),
                 $service( label( 'Mieszkania pod klucz', 'Full renovations' ), label( 'Od wyburzeń po malowanie i sprzątanie po budowie.', 'From demolition to painting and the final clean.' ) ),
@@ -231,7 +232,7 @@ function template_content( $key, $image, $top ) {
         $serif = [ 'fontFamily' => 'Didot,Bodoni MT,Georgia,serif', 'fontWeight' => '400' ];
         return tpl_band( tpl_heading( label( 'Włosy, które układają się same', 'Hair that falls into place' ), $top, 'clamp(42px,5.8vw,84px)', $wine, $serif, true )
                 . tpl_text( label( 'Strzyżenie, koloryzacja i pielęgnacja. Zaczynamy od rozmowy o tym, ile czasu masz rano.', 'Cuts, colour and care. We start by asking how much time you have in the morning.' ), '20px', [], true )
-                . tpl_buttons( [ [ label( 'Umów wizytę', 'Book a visit' ), '#wizyta', $red, $white ] ], '40px', true ) . tpl_image( $image, '16/9', '400px 400px 0px 0px' ), $pink, $wine, '', 'clamp(48px,6vw,88px)', '0px' )
+                . tpl_buttons( [ [ label( 'Umów wizytę', 'Book a visit' ), '#wizyta', $red, $white ] ], '40px', true ) . tpl_image( $image, '16/9', '400px 400px 0px 0px', 'lift' ), $pink, $wine, '', 'clamp(48px,6vw,88px)', '0px' )
         . tpl_band( tpl_columns( [
                 [ tpl_heading( label( 'Cennik', 'Prices' ), 2, $mid, $wine, $serif ) . tpl_text( label( 'Ostateczną cenę koloryzacji podajemy po konsultacji, przed rozpoczęciem.', 'We confirm the final price of colour work at your consultation, before we start.' ) ), '34%' ],
                 [ tpl_rows( [
@@ -263,7 +264,7 @@ function template_content( $key, $image, $top ) {
             return [ tpl_text( $time, '18px', [ 'fontWeight' => '600' ] ) . tpl_heading( $name, 3, '26px', $white, $soft ) . tpl_text( $text ), '', [ 'spacing' => [ 'padding' => [ 'top' => '20px' ] ], 'border' => [ 'top' => [ 'color' => $coral, 'style' => 'solid', 'width' => '3px' ] ] ] ];
         };
         return tpl_band( tpl_columns( [
-                [ tpl_image( $image, '1/1', '28px' ), '46%' ],
+                [ tpl_image( $image, '1/1', '28px', 'open' ), '46%' ],
                 [ tpl_heading( label( 'Wróć do swobodnego ruchu', 'Get moving comfortably again' ), $top, $big, $white, $soft ) . tpl_text( label( 'Badamy, skąd bierze się problem, i układamy plan ćwiczeń, który zmieścisz w swoim tygodniu.', 'We look for the cause and build an exercise plan that fits into your week.' ), '20px' )
                     . tpl_buttons( [ [ label( 'Umów wizytę', 'Book an appointment' ), '#kontakt', $coral, $ink ] ], '40px' ), '54%' ],
             ], '64px', true ), $teal, $white )
@@ -303,7 +304,7 @@ function template_content( $key, $image, $top ) {
         return tpl_band( tpl_columns( [
                 [ tpl_heading( label( 'Ty prowadzisz firmę, my pilnujemy liczb', 'You run the business, we look after the numbers' ), $top, $big, $white, $tight ) . tpl_text( label( 'Księgowość, kadry i podatki dla jednoosobowych firm i spółek.', 'Bookkeeping, payroll and tax for sole traders and limited companies.' ), '20px' )
                     . tpl_buttons( [ [ label( 'Porozmawiajmy', 'Talk to us' ), '#kontakt', $lime, $ink ], [ label( 'Zobacz pakiety', 'See packages' ), '#pakiety', $white, $blue ] ], '8px' ), '56%' ],
-                [ tpl_image( $image, '4/3', '12px' ), '44%' ],
+                [ tpl_image( $image, '4/3', '12px', 'tilt' ), '44%' ],
             ], '56px', true ), $blue, $white )
         . tpl_band( tpl_heading( label( 'Pakiety', 'Packages' ), 2, $mid, $ink, $tight ) . tpl_columns( [
                 $plan( 'Start', label( 'Jednoosobowa firma', 'Sole traders' ), label( 'od 250 zł', 'from £60' ), label( 'Do 20 dokumentów miesięcznie, rozliczenia podatkowe i przypomnienia o płatnościach.', 'Up to 20 documents a month, tax returns and payment reminders.' ) ),
@@ -369,10 +370,17 @@ add_action( 'admin_post_wwm_template', function () {
     exit;
 } );
 
+// Motion loads only on pages that contain template sections, never in the editor.
+add_action( 'wp_enqueue_scripts', function () {
+    if ( ! is_singular() || false === strpos( (string) get_post_field( 'post_content', get_queried_object_id(), 'raw' ), 'wwm-fx' ) ) return;
+    wp_enqueue_style( 'wwm-effects', plugins_url( 'templates/effects.css', __FILE__ ), [], '1.0.0-beta.6' );
+    wp_enqueue_script( 'wwm-effects', plugins_url( 'templates/effects.js', __FILE__ ), [], '1.0.0-beta.6', [ 'strategy' => 'defer', 'in_footer' => true ] );
+} );
+
 function template_gallery() {
     if ( ! can_use_templates() ) return;
     echo '<h2 id="wwm-templates">' . esc_html( label( 'Nowa strona z szablonu', 'New page from a template' ) ) . '</h2><p>'
-        . esc_html( label( 'Powstanie szkic do edycji w edytorze blokowym. Teksty, ceny i dane kontaktowe są przykładowe. Zmień je przed publikacją.', 'This creates a draft for the block editor. Text, prices and contact details are samples. Replace them before you publish.' ) )
+        . esc_html( label( 'Powstanie szkic do edycji w edytorze blokowym. Teksty, ceny i dane kontaktowe są przykładowe. Zmień je przed publikacją. Animacje zobaczysz w podglądzie strony.', 'This creates a draft for the block editor. Text, prices and contact details are samples. Replace them before you publish. Preview the page to see the animations.' ) )
         . '</p><form class="wwm-templates" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="wwm_template">';
     wp_nonce_field( 'wwm_template' );
     foreach ( template_list() as $key => [ $name, $text ] ) {
