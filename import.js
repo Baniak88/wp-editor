@@ -112,17 +112,17 @@
                     showError('Import wymaga pustej nowej strony. Wróć do listy stron i ponownie wybierz edycję kopii.');
                     return;
                 }
-                wp.data.dispatch('core/editor').editPost({ title: config.title + ' (kopia)' });
+                wp.data.dispatch('core/editor').editPost({ title: config.title + (config.en ? ' (copy)' : ' (kopia)') });
                 wp.data.dispatch('core/block-editor').resetBlocks(blocks);
                 close();
             }
-            root.render(h(Modal, { title: 'WWM · Kopia do edycji', onRequestClose: close },
+            root.render(h(Modal, { title: (config.en ? 'WWM · Editable copy' : 'WWM · Kopia do edycji'), onRequestClose: close },
                 h('h3', null, config.title),
-                h('p', null, 'Oryginał pozostanie bez zmian. Bloki przejmą styl motywu. Sprawdź układ, obrazy i linki.'),
-                warnings.length ? h('p', null, 'Pominięte elementy: ' + warnings.join(', ')) : null,
-                !blocks.length ? h('p', null, 'Nie znaleziono treści do przeniesienia.') : null,
-                h(Button, { variant: 'primary', disabled: !blocks.length, onClick: insert }, 'Wstaw bloki'),
-                h(Button, { variant: 'tertiary', onClick: close }, 'Anuluj')
+                h('p', null, (config.en ? 'The original will not change. Blocks use theme styles. Check layout, images and links.' : 'Oryginał pozostanie bez zmian. Bloki przejmą styl motywu. Sprawdź układ, obrazy i linki.')),
+                warnings.length ? h('p', null, (config.en ? 'Skipped elements: ' : 'Pominięte elementy: ') + warnings.join(', ')) : null,
+                !blocks.length ? h('p', null, (config.en ? 'No content available for import.' : 'Nie znaleziono treści do przeniesienia.')) : null,
+                h(Button, { variant: 'primary', disabled: !blocks.length, onClick: insert }, (config.en ? 'Insert blocks' : 'Wstaw bloki')),
+                h(Button, { variant: 'tertiary', onClick: close }, (config.en ? 'Cancel' : 'Anuluj'))
             ));
         }
     });

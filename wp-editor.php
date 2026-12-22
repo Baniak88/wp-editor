@@ -2,7 +2,8 @@
 /**
  * Plugin Name: WWM Content Editor
  * Description: Edycja tekstu ze stylami Elementora, kopie blokowe i studio HTML.
- * Version: 0.4.0
+ * Version: 1.0.0-beta.1
+ * Update URI: https://github.com/Baniak88/wp-editor
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Author: Worcester Web Maker
@@ -21,12 +22,12 @@ function can_copy( $id ) {
 }
 
 add_filter( 'page_row_actions', function ( $actions, $post ) {
-    if ( can_copy( $post->ID ) && metadata_exists( 'post', $post->ID, '_elementor_data' ) ) {
+    if ( ! limited() && can_copy( $post->ID ) && metadata_exists( 'post', $post->ID, '_elementor_data' ) ) {
         $url = add_query_arg( [
             'post_type' => 'page',
             'wwm_source' => $post->ID,
         ], admin_url( 'post-new.php' ) );
-        $actions['wwm_copy'] = '<a href="' . esc_url( $url ) . '">WWM · Edytuj kopię w blokach</a>';
+        $actions['wwm_copy'] = '<a href="' . esc_url( $url ) . '">' . esc_html( label('WWM · Edytuj kopię w blokach','WWM · Edit a block copy') ) . '</a>';
     }
     return $actions;
 }, 10, 2 );
@@ -95,34 +96,45 @@ function clean_nodes( $nodes ) {
 
 add_action( 'enqueue_block_editor_assets', function () {
     $id = source_id();
-    if ( ! $id || ! can_copy( $id ) ) {
+    if ( limited() || ! $id || ! can_copy( $id ) ) {
         return;
     }
     $raw = get_post_meta( $id, '_elementor_data', true );
     $data = is_string( $raw ) ? json_decode( $raw, true ) : null;
     $config = [
+        'en' => option('language') === 'en',
         'title' => get_post_field( 'post_title', $id, 'raw' ),
         'nodes' => is_array( $data ) ? clean_nodes( $data ) : [],
     ];
     wp_enqueue_script( 'wwm-content', plugins_url( 'import.js', __FILE__ ),
         [ 'wp-blocks', 'wp-block-library', 'wp-data', 'wp-dom-ready', 'wp-editor', 'wp-components', 'wp-element' ],
-        '0.4.0', true );
+        '1.0.0-beta.1', true );
     wp_add_inline_script( 'wwm-content', 'window.wwmImport=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
 } );
 
 add_action( 'admin_menu', function () {
     $screen = add_submenu_page( 'edit.php?post_type=page', 'WWM HTML', 'WWM HTML', 'edit_pages', 'wwm-html', '__return_null' );
     add_action( 'load-' . $screen, function () {
-        if ( ! current_user_can( 'edit_pages' ) ) {
+        if ( limited() || ! current_user_can( 'edit_pages' ) ) {
             wp_die( 'Brak dostępu.' );
         }
         $template = file_get_contents( __DIR__ . '/studio.html' );
+        if ( option('language') === 'en' ) {
+            $template = strtr( $template, [
+                'lang="pl"' => 'lang="en-GB"', 'Strony' => 'Pages', 'Tytuł strony' => 'Page title', 'Strona główna' => 'Home',
+                'Kod HTML' => 'HTML code', 'Edytor HTML' => 'HTML editor', 'Wczytaj plik' => 'Load file', 'Wyczyść' => 'Clear',
+                'Przywróć przykład' => 'Restore example', 'Podgląd na żywo' => 'Live preview', 'Komputer' => 'Desktop', 'Telefon' => 'Mobile',
+                'Podgląd HTML' => 'HTML preview', ' znaków' => ' characters', 'Maksymalny rozmiar to 1 MB.' => 'Maximum file size is 1 MB.',
+                'Wklej fragment HTML ze stylami w atrybutach style. WordPress filtruje kod przy zapisie. Skrypty i zewnętrzne zasoby są zablokowane w podglądzie.' => 'Paste HTML with inline styles. WordPress filters saved content. Scripts and external resources are blocked in the preview.',
+            ] );
+        }
         echo strtr( $template, [
+            'WWM Studio' => esc_html( brand() ),
             '<!--wp-fields-->' => wp_nonce_field( 'wwm_draft', '_wpnonce', false, false )
                 . '<input type="hidden" name="action" value="wwm_draft">',
             'action="#"' => 'action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"',
             'href="#pages"' => 'href="' . esc_url( admin_url( 'edit.php?post_type=page' ) ) . '"',
-            'Pobierz HTML' => 'Utwórz szkic',
+            'Pobierz HTML' => label('Utwórz szkic','Create draft'),
         ] );
         exit;
     } );
@@ -130,7 +142,7 @@ add_action( 'admin_menu', function () {
 
 add_action( 'admin_post_wwm_draft', function () {
     check_admin_referer( 'wwm_draft' );
-    if ( ! current_user_can( 'edit_pages' ) ) {
+    if ( limited() || ! current_user_can( 'edit_pages' ) ) {
         wp_die( 'Brak dostępu.' );
     }
     $html = wp_unslash( $_POST['fragment'] ?? '' );
@@ -153,6 +165,8 @@ add_action( 'admin_post_wwm_draft', function () {
     wp_safe_redirect( admin_url( 'post.php?action=edit&post=' . $id ) );
     exit;
 } );
+require_once __DIR__ . '/platform.php';
+require_once __DIR__ . '/blocks.php';
 require_once __DIR__ . '/text.php';
 require_once __DIR__ . '/visual.php';
 require_once __DIR__ . '/native.php';

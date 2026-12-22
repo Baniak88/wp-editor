@@ -3,7 +3,7 @@ namespace WWM\ContentEditor;
 defined( 'ABSPATH' ) || exit;
 
 function native_document( $id ) {
-    if ( ! text_access( $id ) ) return false;
+    if ( limited() || ! text_access( $id ) ) return false;
     $doc = \Elementor\Plugin::$instance->documents->get( $id );
     return $doc && $doc->is_built_with_elementor() && $doc->is_editable_by_current_user()
         && class_exists( '\Elementor\Core\Files\CSS\Post' );
@@ -47,6 +47,7 @@ function native_fragment( $raw, $row, &$index, &$links, $id, $inline ) {
 
 function native_widget( $node, $row ) {
     $id = $node->id;
+    if ( ! empty( $row['layout'] ) ) native_fail( $id, 'Odstępy, tło i własny CSS działają w trybie WWM.' );
     $type = $node->widgetType ?? '';
     $s = $node->settings ?? null;
     if ( $type !== $row['type'] || ! is_object( $s ) || ! empty( $s->__dynamic__ ) ) {
@@ -150,6 +151,7 @@ function native_write( $id, $state, $changes, $restore = false ) {
     if ( get_post_meta( $id, '_elementor_data', true ) !== $next ) {
         invalid( 'Weryfikacja po zapisie nie powiodła się. Sprawdź dokument przed dalszą edycją.' );
     }
+    delete_transient( draft_key( $id ) );
     if ( $old ) delete_post_meta( $id, '_wwm_native_backup_' . $hash, $old );
     wp_send_json_success( [ 'revision' => text_state( $id )[4] ] );
 }

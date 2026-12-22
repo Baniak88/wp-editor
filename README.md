@@ -1,10 +1,23 @@
-# WWM Content Editor 0.4.0
+# WWM Content Editor 1.0.0-beta.1
 
 Wersja testowa dla WordPressa 6.5+ z edytorem blokowym i PHP 7.4+. Przetestuj na kopii witryny. Wgraj ZIP w menu Wtyczki → Dodaj wtyczkę i aktywuj.
 
+## Nowe funkcje w wersji 1.0 beta
+
+Najpierw wykonaj pełną kopię zapasową. Na witrynie testowej wybierz Wtyczki → Dodaj wtyczkę → Wyślij wtyczkę na serwer i wskaż ZIP. Przy aktualizacji z 0.4.0 wybierz zastąpienie bieżącej wersji. Zachowaj tę samą nazwę folderu wp-editor.
+
+- **Strony → WWM Studio**. Administrator ma diagnostykę wersji, domen, pamięci podręcznej i obecności wybranych dodatków. Panel zawiera skróty do natywnych narzędzi menu, nagłówka i stopki. Dostępność zależy od motywu. Ustaw nazwę, adres HTTPS logo oraz język głównego interfejsu. Część komunikatów technicznych i przykładów pozostaje po polsku.
+- **Tryb klienta**. Dla osób bez uprawnienia manage_options ogranicza WWM do tekstu i zdjęć. Nie dodaje uprawnień do witryny. Nie zmienia dostępu do innych edytorów ani biblioteki plików. Przydziel odpowiednią rolę WordPressa.
+- **Gutenberg**. Wybierz panel WWM Studio z menu edytora. Dodaj baner, usługi, kontakt lub FAQ. Przeciągaj, duplikuj lub przesuwaj główne bloki strzałkami. Sprawdź kotwice po powieleniu. Użyj standardowego zapisu WordPressa. Nowe sekcje są blokami WordPressa. Nie zmieniają danych Elementora.
+- **Elementor**. Działa na stronach, wpisach oraz pojedynczych produktach WooCommerce z własnym dokumentem Elementora. Widżety dynamiczne i globalne szablony produktów pozostają poza zakresem. W panelu Odstępy, tło i CSS użyj fioletowego zapisu w WWM. Opcje układu nie są przenoszone do źródła Elementora. Pole CSS obsługuje pojedyncze deklaracje dla wybranego widżetu bez selektorów, funkcji, importów i adresów URL. Przykład `border: 1px solid #ccc; text-align: center;`.
+- **Szkic**. Po krótkiej przerwie w pisaniu WWM zapisuje szkic edycji wizualnej w bieżącej karcie i tymczasowo na serwerze dla bieżącego użytkownika. Szkic serwerowy wygasa po maksymalnie 24 godzinach, może zniknąć wcześniej po opróżnieniu pamięci podręcznej. Nie publikuje zmian. Nie zastępuje kopii zapasowej.
+- **WooCommerce**. W klasycznym panelu produktu karta WWM pokazuje SKU, status zapasów i brak zdjęcia. Zarządzanie cenami, zamówieniami i wariantami pozostaje w WooCommerce.
+- **SEO**. Podgląd ostatniego zapisanego tytułu i opisu Yoast SEO lub Rank Math. Pola mogą zawierać zmienne. Ich edycja pozostaje w danej wtyczce.
+- **Aktualizacje**. Administrator może włączyć odpytywanie GitHub Releases w repozytorium Baniak88/wp-editor. Wymagane stabilne wydanie z tagiem vX.Y.Z oraz załącznikiem wp-editor-X.Y.Z.zip. GitHub Source code.zip i same commity nie są wydaniami. O instalacji decydują ustawienia WordPressa. Test sprawdzania aktualizacji używał danych symulowanych.
+
 ## Edycja wizualna
 
-Do tego trybu potrzebujesz WordPressa 6.7+, aktywnego Elementora oraz uprawnień do edycji i publikacji stron. Obsługiwane podstawowe widżety działają z darmowym Elementorem. Zachowaj dodatki potrzebne do wyświetlenia strony.
+Do tego trybu potrzebujesz WordPressa 6.7+, aktywnego Elementora oraz uprawnień do edycji i publikacji danego typu treści. Obsługiwane podstawowe widżety działają z darmowym Elementorem. Zachowaj dodatki potrzebne do wyświetlenia strony.
 
 1. Na kopii witryny wybierz Strony → Wszystkie strony → WWM · Edytuj wizualnie. Możesz również użyć paska administracyjnego na stronie.
 2. Kliknij widżet w podglądzie lub wyszukaj tekst na liście. Zmieniaj treść w panelu. Fragmenty rozdzielone znacznikami mają osobne pola.
@@ -31,7 +44,7 @@ Przed zapisem użyj strzałek cofania i ponawiania. Po odświeżeniu tej samej k
 
 W trybie fioletowego przycisku WWM zapisuje zmiany oddzielnie od danych Elementora. Po wyłączeniu WWM widać oryginał. Edycja w Elementorze może zawiesić wszystkie podmiany na stronie. Ponowny zapis w WWM po zmianie źródła rozpoczyna nową historię. Edytor sprawdza wersję źródła i podmian, ale nie śledzi zmian motywu, globalnego CSS ani innych wtyczek. Starsze opublikowane podmiany 0.2 są odczytywane. Prywatne podglądy 0.2 nie są importowane.
 
-Podmiany dotyczą pojedynczych stron na froncie. Nie zmieniają indeksu wyszukiwarki WordPressa, eksportu Elementora, SEO ani kanałów RSS. Obsługiwane są statyczne nagłówki, teksty, etykiety przycisków, pojedyncze zdjęcia i pojedyncze istniejące linki. Rozpoznawanie tekstów w blokach z ikoną, blokach ze zdjęciem i opiniach jest eksperymentalne. WWM pomija treści dynamiczne, shortcode i nierozpoznane struktury. Jeśli podmieniane elementy przestaną pasować do HTML, strona pokaże oryginał.
+Podmiany dotyczą pojedynczych dokumentów na froncie. Nie zmieniają indeksu wyszukiwarki WordPressa, eksportu Elementora, SEO ani kanałów RSS. Obsługiwane są statyczne nagłówki, teksty, etykiety przycisków, pojedyncze zdjęcia i pojedyncze istniejące linki. Rozpoznawanie tekstów w blokach z ikoną, blokach ze zdjęciem i opiniach jest eksperymentalne. WWM pomija treści dynamiczne, shortcode i nierozpoznane struktury. Jeśli podmieniane elementy przestaną pasować do HTML, strona pokaże oryginał.
 
 Panel i podgląd wymagają tej samej domeny, protokołu i portu oraz możliwości osadzania strony. Podgląd blokuje skrypty, więc animacje i interaktywne elementy mogą wyglądać inaczej. Ustawienia pamięci podręcznej serwera powinny pomijać zalogowanych użytkowników i parametr wwm_canvas.
 

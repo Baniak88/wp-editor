@@ -3,7 +3,9 @@ namespace WWM\ContentEditor;
 defined( 'ABSPATH' ) || exit;
 
 function text_access( $id ) {
-    return can_copy( $id ) && current_user_can( 'publish_pages' )
+    $type = get_post_type_object( get_post_type( $id ) );
+    return $type && in_array( $type->name, types(), true ) && current_user_can( 'edit_post', $id )
+        && current_user_can( 'read_post', $id ) && current_user_can( $type->cap->publish_posts )
         && did_action( 'elementor/loaded' )
         && method_exists( 'WP_HTML_Tag_Processor', 'set_modifiable_text' );
 }
@@ -121,7 +123,7 @@ function text_state( $id ) {
 }
 
 add_filter( 'elementor/frontend/the_content', function ( $html ) {
-    if ( is_admin() || ! is_singular( 'page' ) || isset( $_GET['elementor-preview'] )
+    if ( is_admin() || ! is_singular( types() ) || isset( $_GET['elementor-preview'] )
         || ! method_exists( 'WP_HTML_Tag_Processor', 'set_modifiable_text' ) ) return $html;
     $id = get_queried_object_id();
     $doc = \Elementor\Plugin::$instance->documents->get_current();
@@ -132,6 +134,10 @@ add_filter( 'elementor/frontend/the_content', function ( $html ) {
     if ( ! $matched ) return $html;
     $css = '';
     foreach ( $changes as $widget => $row ) {
+        if ( ! preg_match( '/^[a-zA-Z0-9_-]+$/D', $widget ) ) continue;
+        if ( ! empty( $row['layout'] ) ) {
+            $css .= '[data-elementor-id="' . (int) $id . '"] [data-id="' . $widget . '"]{' . layout_rules( $row['layout'] ) . '}';
+        }
         if ( empty( $row['style'] ) ) continue;
         $target = [ 'heading' => '.elementor-heading-title', 'button' => '.elementor-button-text', 'text-editor' => ':is(p,li,span,strong,em)' ][ $row['type'] ] ?? '';
         if ( ! $target || ! preg_match( '/^[a-zA-Z0-9_-]+$/D', $widget ) ) continue;

@@ -11,34 +11,36 @@ function studio_url( $id ) {
     return admin_url( 'edit.php?post_type=page&page=wwm-visual&source=' . (int) $id );
 }
 
-add_filter( 'page_row_actions', function ( $actions, $post ) {
-    if ( isset( $actions['wwm_copy'] ) && text_access( $post->ID ) ) {
-        $actions = [ 'wwm_visual' => '<a href="' . esc_url( studio_url( $post->ID ) ) . '">WWM · Edytuj wizualnie</a>' ] + $actions;
+foreach ( [ 'page_row_actions', 'post_row_actions' ] as $filter ) add_filter( $filter, function ( $actions, $post ) {
+    if ( text_access( $post->ID ) && metadata_exists( 'post', $post->ID, '_elementor_data' ) ) {
+        $actions = [ 'wwm_visual' => '<a href="' . esc_url( studio_url( $post->ID ) ) . '">' . esc_html( label( 'WWM · Edytuj wizualnie', 'WWM · Edit visually' ) ) . '</a>' ] + $actions;
     }
     return $actions;
 }, 20, 2 );
 
 add_action( 'admin_bar_menu', function ( $bar ) {
-    if ( ! is_singular( 'page' ) ) return;
+    if ( ! is_singular( types() ) ) return;
     $id = get_queried_object_id();
     if ( text_access( $id ) && metadata_exists( 'post', $id, '_elementor_data' ) ) {
-        $bar->add_node( [ 'id' => 'wwm', 'title' => 'WWM · Edytuj wizualnie', 'href' => studio_url( $id ) ] );
+        $bar->add_node( [ 'id' => 'wwm', 'title' => label( 'WWM · Edytuj wizualnie', 'WWM · Edit visually' ), 'href' => studio_url( $id ) ] );
     }
 }, 95 );
 
 add_action( 'admin_menu', function () {
-    $hook = add_submenu_page( 'edit.php?post_type=page', 'WWM Studio', 'WWM Studio', 'edit_pages', 'wwm-visual', __NAMESPACE__ . '\\studio_screen' );
+    $hook = add_submenu_page( 'edit.php?post_type=page', brand(), brand(), 'read', 'wwm-visual', __NAMESPACE__ . '\\studio_screen' );
     add_action( 'load-' . $hook, function () {
         $id = absint( $_GET['source'] ?? 0 );
         if ( ! $id ) return;
         if ( ! text_access( $id ) ) wp_die( 'Potrzebujesz WordPressa 6.7+, aktywnego Elementora i uprawnień do edycji oraz publikacji stron.' );
         [ $raw, $live, $hash, $changes, $rev ] = text_state( $id );
         if ( current_user_can( 'upload_files' ) ) wp_enqueue_media( [ 'post' => $id ] );
-        wp_enqueue_script( 'wwm-visual', plugins_url( 'visual.js', __FILE__ ), [], '0.4.0', true );
-        wp_enqueue_style( 'wwm-visual', plugins_url( 'visual.css', __FILE__ ), [], '0.4.0' );
+        wp_enqueue_script( 'wwm-visual', plugins_url( 'visual.js', __FILE__ ), [], '1.0.0-beta.1', true );
+        wp_enqueue_style( 'wwm-visual', plugins_url( 'visual.css', __FILE__ ), [], '1.0.0-beta.1' );
         $backup = native_backup( $id, $hash );
         $can_restore = $backup && $backup['overlay'] === hash( 'sha256', serialize( $live ) );
         $config = [
+            'brand' => brand(), 'logo' => option( 'logo' ), 'language' => option( 'language' ),
+            'seo' => seo_snapshot( $id ), 'client' => (bool) limited(), 'draft' => pending_changes( $id, $rev ), 'user' => get_current_user_id(),
             'native' => native_document( $id ),
             'restore' => $can_restore ? $backup['time'] : '',
             'redoNative' => $can_restore && ! empty( $backup['undo'] ),
@@ -47,7 +49,7 @@ add_action( 'admin_menu', function () {
             'live' => (object) $changes, 'stale' => ! $can_restore && $live && $live['source'] !== $hash,
             'history' => ( $live && $live['source'] === $hash ) ? ( $live['history'] ?? [] ) : [],
             'preview' => add_query_arg( 'wwm_canvas', wp_create_nonce( 'wwm_canvas_' . $id ), get_permalink( $id ) ),
-            'back' => admin_url( 'edit.php?post_type=page' ),
+            'back' => admin_url( 'edit.php?post_type=' . get_post_type( $id ) ),
         ];
         wp_add_inline_script( 'wwm-visual', 'window.wwmStudio=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
     } );
@@ -55,7 +57,7 @@ add_action( 'admin_menu', function () {
 
 function studio_screen() {
     if ( empty( $_GET['source'] ) ) {
-        echo '<div class="wrap"><h1>WWM Studio</h1><p>Na liście stron wybierz „WWM · Edytuj wizualnie”. Wymagany jest aktywny Elementor i WordPress 6.7+.</p><a class="button button-primary" href="' . esc_url( admin_url( 'edit.php?post_type=page' ) ) . '">Lista stron</a></div>';
+        dashboard();
         return;
     }
     echo '<div id="wwm-app"></div>';
@@ -93,6 +95,7 @@ function validated_changes( $input, $fields ) {
                 } else invalid( 'Sprawdź kolor i wielkość czcionki (8 do 160 px).' );
             }
         }
+        if ( ! empty( $row['layout'] ) ) $item['layout'] = validated_layout( $row['layout'] );
         if ( 'image' === $field['type'] ) {
             if ( isset( $row['alt'] ) && is_string( $row['alt'] ) ) $item['alt'] = sanitize_text_field( $row['alt'] );
             if ( isset( $row['media'] ) ) {
@@ -116,12 +119,21 @@ add_action( 'wp_ajax_wwm_save', function () {
     [ $raw, $live, $hash, $current, $revision ] = text_state( $id );
     if ( ( $_POST['revision'] ?? '' ) !== $revision ) invalid( 'Strona została zmieniona. Odśwież edytor przed zapisem.' );
     $mode = $_POST['mode'] ?? 'wwm';
-    if ( ! in_array( $mode, [ 'wwm', 'elementor', 'restore' ], true ) ) invalid( 'Nieznany tryb.' );
+    if ( ! in_array( $mode, [ 'wwm', 'elementor', 'restore', 'draft' ], true ) ) invalid( 'Nieznany tryb.' );
     $state = [ $raw, $live, $hash, $current, $revision ];
     if ( 'restore' === $mode ) native_write( $id, $state, [], true );
     $data = wp_unslash( $_POST['changes'] ?? '' );
     if ( ! is_string( $data ) || strlen( $data ) > 1048576 ) invalid( 'Limit zmian wynosi 1 MB.' );
     $changes = validated_changes( json_decode( $data, true ), text_fields( json_decode( $raw ) ) );
+    client_check( $changes, $current );
+    if ( 'draft' === $mode ) {
+        if ( $changes === $current ) delete_transient( draft_key( $id ) );
+        else {
+            set_transient( draft_key( $id ), [ 'changes' => $changes, 'revision' => $revision ], DAY_IN_SECONDS );
+            if ( pending_changes( $id, $revision ) !== $changes ) invalid( label( 'Nie zapisano szkicu.', 'Draft not saved.' ) );
+        }
+        wp_send_json_success();
+    }
     if ( $changes ) {
         $html = \Elementor\Plugin::$instance->frontend->get_builder_content( $id );
         replace_text( $html, $changes, $matched );
@@ -136,6 +148,7 @@ add_action( 'wp_ajax_wwm_save', function () {
     $ok = $live ? update_post_meta( $id, '_wwm_live_text', wp_slash( $new ), $live )
                 : add_post_meta( $id, '_wwm_live_text', wp_slash( $new ), true );
     if ( ! $ok ) invalid( 'Nie udało się zapisać zmian. Sprawdź wersję strony.' );
+    delete_transient( draft_key( $id ) );
     clean_post_cache( $id );
     wp_send_json_success( [ 'revision' => text_state( $id )[4] ] );
 } );

@@ -3,25 +3,35 @@
     const c = window.wwmStudio, root = document.querySelector('#wwm-app');
     if (!root || !c) return;
     const $ = s => root.querySelector(s);
-    const names = { heading:'Nagłówek', button:'Przycisk', 'text-editor':'Tekst', image:'Zdjęcie', 'image-box':'Blok ze zdjęciem', 'icon-box':'Blok z ikoną', testimonial:'Opinia' };
+    const tr = (pl,en) => c.language === "en" ? en : pl;
+    const names = { heading:tr('Nagłówek', "Heading"), button:tr('Przycisk', "Button"), 'text-editor':tr('Tekst', "Text"), image:tr('Zdjęcie', "Image"), 'image-box':tr('Blok ze zdjęciem', "Image box"), 'icon-box':tr('Blok z ikoną', "Icon box"), testimonial:tr('Opinia', "Testimonial") };
     const copy = v => JSON.parse(JSON.stringify(v));
     const serial = JSON.stringify;
-    const key = 'wwm4.' + c.id + '.' + c.revision;
+    const key = 'wwm5.' + c.user + '.' + c.id + '.' + c.revision;
     let state = copy(c.live), selected, timer, ready = false, saving = false;
     let undo = [], redo = [], editing = null;
     const nodes = new Map();
     root.innerHTML = `
-    <header><a class="leave">‹ Strony</a><strong>WWM Studio</strong><span class="page-title"></span>
-    <div class="devices"><button data-view="100%" class="on">Komputer</button><button data-view="768px">Tablet</button><button data-view="390px">Telefon</button></div>
-    <button id="undo" title="Cofnij">↶</button><button id="redo" title="Ponów">↷</button>
-    <button id="save" class="primary" disabled>Zapisz w WWM</button>
-    <button id="native" disabled>Zapisz w Elementorze</button></header>
-    <main><aside><input id="find" placeholder="Szukaj tekstu lub elementu" aria-label="Szukaj">
+    <header><a class="leave">${tr('‹ Strony', "\u2039 Back")}</a><strong>WWM Studio</strong><span class="page-title"></span>
+    <div class="devices"><button data-view="100%" class="on">${tr('Komputer', "Desktop")}</button><button data-view="768px">Tablet</button><button data-view="390px">${tr('Telefon', "Mobile")}</button></div>
+    <button id="undo" title="${tr('Cofnij', "Undo")}">↶</button><button id="redo" title="${tr('Ponów', "Redo")}">↷</button>
+    <button id="save" class="primary" disabled>${tr('Zapisz w WWM', "Save in WWM")}</button>
+    <button id="native" disabled>${tr('Zapisz w Elementorze', "Save in Elementor")}</button></header>
+    <main><aside><input id="find" placeholder="${tr('Szukaj tekstu lub elementu', "Search text or elements")}" aria-label="${tr('Szukaj', "Search")}">
     <div class="items"></div><section id="props"></section>
-    <details><summary>Historia i przywracanie</summary><div id="history"></div>
-    <button id="revert">Wróć do ostatniego zapisu</button><button id="reset">Przywróć oryginał Elementora</button></details>
-    </aside><div class="stage"><iframe sandbox="allow-same-origin" title="Podgląd strony" referrerpolicy="same-origin"></iframe></div></main>
-    <footer><span id="status" role="status">Wczytywanie strony…</span><span id="counter"></span></footer>`;
+    <details><summary>${tr('Historia i przywracanie', "History and recovery")}</summary><div id="history"></div>
+    <button id="revert">${tr('Wróć do ostatniego zapisu', "Revert to last save")}</button><button id="reset">${tr('Przywróć oryginał Elementora', "Restore original Elementor content")}</button></details>
+    </aside><div class="stage"><iframe sandbox="allow-same-origin" title="${tr('Podgląd strony', "Page preview")}" referrerpolicy="same-origin"></iframe></div></main>
+    <footer><span id="status" role="status">${tr('Wczytywanie strony…', "Loading\u2026")}</span><span id="counter"></span></footer>`;
+    if (c.brand) $('header strong').textContent = c.brand;
+    if (c.logo) {
+        const logo = document.createElement('img');
+        logo.src = c.logo; logo.alt = ''; logo.style.cssText = 'width:auto;max-height:28px;max-width:86px';
+        $('header strong').prepend(logo);
+    }
+    if (c.client) {
+        $('aside > details').hidden = true;
+    }
     $('#native').hidden = !c.native;
     $('.leave').href = c.back;
     $('.page-title').textContent = c.title;
@@ -34,23 +44,42 @@
         parent.append(node);
         return node;
     };
+    let queued = Promise.resolve();
+    function scheduleDraft() {
+        if (!ready || saving || !c.user || !window.ajaxurl) return;
+        const body = new URLSearchParams({action:'wwm_save',mode:'draft',source:c.id,nonce:c.nonce,revision:c.revision,changes:serial(state)});
+        queued = queued.then(async () => {
+            if (saving) return;
+            try {
+                const response = await fetch(window.ajaxurl,{method:'POST',body});
+                const result = await response.json();
+                if (!saving && body.get('changes')===serial(state) && dirty()) {
+                    say(result.success ? tr('Szkic prywatny zapisany. Zmiany nie są opublikowane.', "Private draft saved. Changes are unpublished.") : result.data || tr('Nie zapisano szkicu.', "Draft not saved."));
+                }
+            } catch (_) { if (!saving) say(tr('Nie zapisano szkicu na serwerze.', "Could not save draft on the server.")); }
+        });
+    }
     function invalidate() {
+        const localLayout = Object.values(state).some(row=>row.layout);
+        $('#native').title = localLayout ? tr('Układ i CSS można zapisać tylko w WWM.', 'Layout and CSS require Save in WWM.') : '';
         const missing = Object.keys(state).filter(id => !nodes.has(id));
         $('#save').disabled = !ready || saving || (!dirty() && !c.stale) || !!missing.length;
-        $('#native').disabled = !c.native || !ready || saving || !!missing.length || !Object.keys(state).length;
+        $('#native').disabled = localLayout || !c.native || !ready || saving || !!missing.length || !Object.keys(state).length;
         $('#undo').disabled = !undo.length;
         $('#redo').disabled = !redo.length;
-        $('#counter').textContent = nodes.size + ' elementów · ' + Object.keys(state).length + ' podmian';
-        if (missing.length) say('Nie rozpoznano: ' + missing.join(', ') + '. Cofnij te podmiany lub przywróć oryginał.');
-        else if (c.stale) say('Źródło zmienione w Elementorze. Zapis zastąpi wcześniejsze podmiany.');
-        else say(dirty() ? 'Niezapisane zmiany' : 'Kliknij element strony, aby go edytować.');
+        $('#counter').textContent = nodes.size + tr(' elementów · ', " items \u00b7 ") + Object.keys(state).length + tr(' podmian', " overrides");
+        if (localLayout && !missing.length) say($('#native').title);
+        else if (missing.length) say(tr('Nie rozpoznano: ', "Unmatched elements: ") + missing.join(', ') + tr('. Cofnij te podmiany lub przywróć oryginał.', ". Undo these overrides or restore the original."));
+        else if (c.stale) say(tr('Źródło zmienione w Elementorze. Zapis zastąpi wcześniejsze podmiany.', "The source changed in Elementor. Saving replaces earlier overrides."));
+        else say(dirty() ? tr('Niezapisane zmiany', "Unsaved changes") : tr('Kliknij element strony, aby go edytować.', "Click an element on the page to edit it."));
         clearTimeout(timer);
         timer = setTimeout(() => {
             try {
                 if (dirty()) sessionStorage.setItem(key, serial(state));
                 else sessionStorage.removeItem(key);
             } catch (_) { /* Browser storage can be disabled. */ }
-        }, 250);
+            if (dirty() || c.draft) scheduleDraft();
+        }, 950);
     }
     function checkpoint(control) {
         if (!control || editing !== control) {
@@ -87,6 +116,14 @@
         n.style.textContent = (style.color ? selector+'{color:'+style.color+'!important}' : '') +
             (style.size ? selector+'{font-size:'+Number(style.size)+'px!important}' : '') +
             (style.mobile ? '@media(max-width:767px){'+selector+'{font-size:'+Number(style.mobile)+'px!important}}' : '');
+        const layout = row.layout || {};
+        let extra = '';
+        for (const prop of ['padding','margin-top','margin-bottom','border-radius']) {
+            if (layout[prop] !== undefined) extra += prop+':'+Number(layout[prop])+'px!important;';
+        }
+        if (layout.bg) extra += 'background:'+(layout.end ? 'linear-gradient(120deg,'+layout.bg+','+layout.end+')' : layout.bg)+'!important;';
+        if (layout.css && !/[{}()@<>]/.test(layout.css)) extra += layout.css;
+        if (extra) n.style.textContent += base+'{'+extra+'}';
         n.box.classList.toggle('wwm-focus', selected === id);
     }
     function list() {
@@ -101,7 +138,7 @@
             btn.classList.toggle('on', selected === id);
             btn.onclick = () => select(id, true);
         });
-        if (!area.childElementCount) el('small', area, 'Brak pasujących elementów.');
+        if (!area.childElementCount) el('small', area, tr('Brak pasujących elementów.', "No matching elements."));
     }
     function change(fn, control) {
         if (saving) return;
@@ -132,17 +169,17 @@
         const row = state[selected] || {};
         el('h2', panel, names[n.field.type]);
         n.field.texts.forEach((v,i) => {
-            input(panel, n.texts.length > 1 ? 'Fragment ' + (i+1) : 'Treść', row.after?.[i] ?? v,
+            input(panel, n.texts.length > 1 ? tr('Fragment ', "Part ") + (i+1) : tr('Treść', "Content"), row.after?.[i] ?? v,
                 (r,val) => r.after[i] = val, 'textarea');
         });
         if (n.img) {
             const picture = el('img', panel);
             picture.src = row.src || n.src;
             picture.alt = '';
-            const btn = el('button', panel, 'Wybierz z biblioteki mediów');
+            const btn = el('button', panel, tr('Wybierz z biblioteki mediów', "Choose from media library"));
             btn.disabled = !window.wp?.media;
             btn.onclick = () => {
-                const library = wp.media({title:'Wybierz zdjęcie', library:{type:'image'}, multiple:false});
+                const library = wp.media({title:tr('Wybierz zdjęcie', "Select image"), library:{type:'image'}, multiple:false});
                 library.on('select', () => {
                     const img = library.state().get('selection').first().toJSON();
                     change(r => { r.media = img.id; r.src = img.url; if (img.alt) r.alt = img.alt; });
@@ -150,34 +187,53 @@
                 });
                 library.open();
             };
-            input(panel, 'Tekst alternatywny', row.alt ?? n.alt, (r,v) => r.alt = v);
+            input(panel, tr('Tekst alternatywny', "Alternative text"), row.alt ?? n.alt, (r,v) => r.alt = v);
         }
-        if (n.link) {
-            const url = input(panel, 'Adres linku', row.href ?? n.href, (r,v) => {
+        if (n.link && !c.client) {
+            const url = input(panel, tr('Adres linku', "Link URL"), row.href ?? n.href, (r,v) => {
                 r.href = v;
                 r.blank ??= n.blank;
             });
-            input(panel, 'Otwórz w nowej karcie', row.href === undefined ? n.blank : row.blank,
+            input(panel, tr('Otwórz w nowej karcie', "Open in a new tab"), row.href === undefined ? n.blank : row.blank,
                 (r,v) => { r.href = url.value; r.blank = v; }, 'checkbox');
         }
-        if (['heading','text-editor','button'].includes(n.field.type)) {
+        if (!c.client && ['heading','text-editor','button'].includes(n.field.type)) {
             const options = el('details',panel);
-            el('summary', options, 'Wygląd tekstu');
-            el('small', options, 'Puste pola zachowują rozmiar z Elementora.');
+            el('summary', options, tr('Wygląd tekstu', "Typography"));
+            el('small', options, tr('Puste pola zachowują rozmiar z Elementora.', "Leave fields blank to retain Elementor sizes."));
             const update = (r,prop,v) => {
                 r.style ||= {};
                 if (v) r.style[prop] = v;
                 else delete r.style[prop];
                 if (!Object.keys(r.style).length) delete r.style;
             };
-            input(options, 'Kolor tekstu', row.style?.color || '#222222', (r,v) => update(r,'color',v), 'color');
-            for (const [prop,label] of [['size','Rozmiar (px)'],['mobile','Telefon do 767 px (px)']]) {
+            input(options, tr('Kolor tekstu', "Text colour"), row.style?.color || '#222222', (r,v) => update(r,'color',v), 'color');
+            for (const [prop,label] of [['size',tr('Rozmiar (px)', "Size (px)")],['mobile',tr('Telefon do 767 px (px)', "Mobile up to 767 px (px)")]]) {
                 const f = input(options,label,row.style?.[prop] ?? '', (r,v) => update(r,prop,v), 'number');
-                f.min = 8; f.max = 160; f.placeholder = 'Domyślny';
+                f.min = 8; f.max = 160; f.placeholder = tr('Domyślny', "Default");
             }
-            el('button',options,'Przywróć wygląd').onclick = () => { change(r => { delete r.style; }); props(); };
+            el('button',options,tr('Przywróć wygląd', "Reset typography")).onclick = () => { change(r => { delete r.style; }); props(); };
         }
-        el('button', panel, 'Przywróć ten element').onclick = () => {
+        if (c.client) return;
+        const layout = el('details',panel);
+        el('summary',layout,tr('Odstępy, tło i CSS', "Spacing, background and CSS"));
+        el('small',layout,tr('Tylko zapis w WWM. Zostaw puste pola, aby zachować ustawienia motywu.', "Save in WWM only. Leave blank to retain theme settings."));
+        const updateLayout = (r,prop,v) => {
+            r.layout ||= {};
+            if (v !== '') r.layout[prop] = v;
+            else delete r.layout[prop];
+            if (!Object.keys(r.layout).length) delete r.layout;
+        };
+        for (const [prop,name] of [['padding',tr('Odstęp wewnętrzny', "Padding")],['margin-top',tr('Margines górny', "Top margin")],['margin-bottom',tr('Margines dolny', "Bottom margin")],['border-radius',tr('Zaokrąglenie', "Corner radius")]]) {
+            const f = input(layout,name+' (px)',row.layout?.[prop] ?? '',(r,v)=>updateLayout(r,prop,v),'number');
+            f.min = 0; f.max = 300;
+        }
+        input(layout,tr('Tło', "Background"),row.layout?.bg || '#ffffff',(r,v)=>updateLayout(r,'bg',v),'color');
+        input(layout,tr('Koniec gradientu', "Gradient end"),row.layout?.end || '#022f59',(r,v)=>{updateLayout(r,'end',v);r.layout.bg ||= '#ffffff';},'color');
+        const css = input(layout,'CSS',row.layout?.css || '',(r,v)=>updateLayout(r,'css',v),'textarea');
+        css.placeholder='text-align: center; border: 1px solid #CCC;';
+        el('button',layout,tr('Przywróć układ', "Reset layout")).onclick=()=>{change(r=>{delete r.layout;});props();};
+        el('button', panel, tr('Przywróć ten element', "Reset this element")).onclick = () => {
             checkpoint();
             delete state[selected];
             refresh();
@@ -213,15 +269,21 @@
     $('#revert').onclick = () => restore(c.live);
     $('#reset').onclick = () => restore({});
     if (c.native && c.restore) {
-        const label = c.redoNative ? 'Ponów zapis w Elementorze' : 'Cofnij zapis w Elementorze';
+        const label = c.redoNative ? tr('Ponów zapis w Elementorze', "Redo Elementor save") : tr('Cofnij zapis w Elementorze', "Undo Elementor save");
         const button = el('button', $('#history'), label);
         button.onclick = () => save('restore');
-        el('small', $('#history'), 'Kopia z ' + c.restore);
+        el('small', $('#history'), tr('Kopia z ', "Backup from ") + c.restore);
+    }
+    for (const [provider,fields] of Object.entries(c.seo || {})) {
+        const item = el('details',$('aside'));
+        el('summary',item,provider);
+        el('strong',item,fields.title || c.title);
+        el('p',item,fields.description || tr('Brak zapisanego opisu.', "No saved description."));
     }
     c.history.forEach(version => {
-        el('button', $('#history'), 'Wczytaj stan sprzed ' + version.time).onclick = () => restore(version.changes);
+        el('button', $('#history'), tr('Wczytaj stan sprzed ', "Load version before ") + version.time).onclick = () => restore(version.changes);
     });
-    if (!c.history.length && !c.restore) el('small', $('#history'), 'Brak wcześniejszych wersji.');
+    if (!c.history.length && !c.restore) el('small', $('#history'), tr('Brak wcześniejszych wersji.', "No previous versions."));
     root.querySelectorAll('[data-view]').forEach(btn => btn.onclick = () => {
         $('.devices .on').classList.remove('on');
         btn.classList.add('on');
@@ -229,11 +291,11 @@
     });
     frame.onload = () => {
         const doc = frame.contentDocument;
-        if (!doc?.body) return say('Podgląd zablokowany. Sprawdź domenę i ustawienia osadzania strony.');
+        if (!doc?.body) return say(tr('Podgląd zablokowany. Sprawdź domenę i ustawienia osadzania strony.', "Preview blocked. Check the domain and embedding settings."));
         const style = el('style',doc.head);
         style.textContent = '.wwm-edit{cursor:pointer!important}.wwm-edit:hover{outline:2px dashed #7350ef!important}.wwm-focus{outline:2px solid #6440ed!important;outline-offset:3px}.elementor-invisible{visibility:visible!important}';
         const wrappers = doc.querySelectorAll('[data-elementor-id="' + c.id + '"]');
-        if (wrappers.length !== 1) return say('Nie znaleziono jednoznacznego dokumentu Elementora. Sprawdź podgląd i pamięć podręczną.');
+        if (wrappers.length !== 1) return say(tr('Nie znaleziono jednoznacznego dokumentu Elementora. Sprawdź podgląd i pamięć podręczną.', "Cannot identify the Elementor document. Check the preview and cache."));
         const page = wrappers[0];
         nodes.clear();
         Object.entries(c.fields).forEach(([id,field]) => {
@@ -260,22 +322,22 @@
             if (box && nodes.has(box.dataset.id)) select(box.dataset.id,false);
         },true);
         try {
-            const cached = sessionStorage.getItem(key);
-            if (cached && confirm('Odzyskać niezapisane zmiany z tej karty?')) state = JSON.parse(cached);
+            const cached = sessionStorage.getItem(key) || (c.draft && serial(c.draft));
+            if (cached && confirm(tr('Odzyskać niezapisane zmiany?', "Recover unsaved changes?"))) state = JSON.parse(cached);
         } catch (_) {}
         selected = nodes.keys().next().value;
         ready = true;
         refresh();
         if (Object.keys(c.fields).length > nodes.size) {
             const info = el('small', $('#history').parentElement.parentElement);
-            info.textContent = 'Pominięto elementy bez zgodnego podglądu: ' + (Object.keys(c.fields).length - nodes.size);
+            info.textContent = tr('Pominięto elementy bez zgodnego podglądu: ', "Skipped elements that did not match the preview: ") + (Object.keys(c.fields).length - nodes.size);
         }
         try {
             const notice = sessionStorage.getItem('wwm.notice.' + c.id);
             sessionStorage.removeItem('wwm.notice.' + c.id);
-            if (notice) say(({wwm:'Zapisano w WWM.',elementor:'Zapisano w Elementorze. Kopię znajdziesz w historii.',restore:'Przywrócono dane Elementora.'})[notice]);
+            if (notice) say(({wwm:tr('Zapisano w WWM.', "Saved in WWM."),elementor:tr('Zapisano w Elementorze. Kopię znajdziesz w historii.', "Saved in Elementor. See history for the backup."),restore:tr('Przywrócono dane Elementora.', "Elementor data restored.")})[notice]);
         } catch (_) {}
-        if (!nodes.size) say('Brak rozpoznanych widżetów. Sprawdź, czy strona używa treści statycznej.');
+        if (!nodes.size) say(tr('Brak rozpoznanych widżetów. Sprawdź, czy strona używa treści statycznej.', "No recognised widgets. Check whether the content is static."));
     };
     frame.src = c.preview;
     window.addEventListener('keydown',event => {
@@ -294,19 +356,20 @@
     $('#native').onclick = () => save('elementor');
     async function save(mode) {
         const question = {
-            wwm: 'Zapisać podmiany tylko w WWM? Na opublikowanej stronie będą widoczne od razu. Oryginał w Elementorze pozostanie bez zmian.',
-            elementor: 'Zapisać w Elementorze wszystkie podmiany z podglądu, także wcześniej zapisane w WWM? Liczba elementów: ' + Object.keys(state).length + '. Zmiany będą trwałe. WWM utworzy kopię przed zapisem.',
-            restore: 'Przywrócić dane Elementora z ' + c.restore + '? Niezapisane zmiany zostaną utracone. Mogą wrócić poprzednie podmiany WWM.'
+            wwm: tr('Zapisać podmiany tylko w WWM? Na opublikowanej stronie będą widoczne od razu. Oryginał w Elementorze pozostanie bez zmian.', "Save overrides in WWM only? They will appear immediately on published pages. The Elementor source will remain unchanged."),
+            elementor: tr('Zapisać w Elementorze wszystkie podmiany z podglądu, także wcześniej zapisane w WWM? Liczba elementów: ', "Save all preview overrides to Elementor, including earlier WWM changes? Items: ") + Object.keys(state).length + tr('. Zmiany będą trwałe. WWM utworzy kopię przed zapisem.', ". Changes will persist. WWM will back up the original."),
+            restore: tr('Przywrócić dane Elementora z ', "Restore Elementor data from ") + c.restore + tr('? Niezapisane zmiany zostaną utracone. Mogą wrócić poprzednie podmiany WWM.', "? Unsaved changes will be lost and earlier WWM overrides may return.")
         };
         if (saving || (!ready && mode !== 'restore') || !confirm(question[mode])) return;
         saving = true;
         root.inert = true;
-        say('Sprawdzanie strony i zapis…');
+        say(tr('Sprawdzanie strony i zapis…', "Checking and saving\u2026"));
         try {
+            await queued;
             const body = new URLSearchParams({action:'wwm_save',mode,source:c.id,nonce:c.nonce,revision:c.revision,changes:serial(state)});
             const response = await fetch(window.ajaxurl,{method:'POST',body});
             const result = await response.json();
-            if (!result.success) throw new Error(result.data || 'Odśwież sesję WordPressa.');
+            if (!result.success) throw new Error(result.data || tr('Odśwież sesję WordPressa.', "Refresh your WordPress session."));
             clearTimeout(timer);
             c.live = copy(state);
             try { sessionStorage.removeItem(key); } catch (_) {}
@@ -315,7 +378,7 @@
         } catch (error) {
             saving = false;
             root.inert = false;
-            say('Nie zapisano. ' + error.message);
+            say(tr('Nie zapisano. ', "Save failed. ") + error.message);
         }
     };
 })();
