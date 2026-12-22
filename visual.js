@@ -22,6 +22,9 @@
         text:'M3 5h18M3 10h15M3 15h18M3 20h11', container:'M3 4h18v16H3zM3 9h18',
         history:'M3 4v6h6M3 10a9 9 0 119 11 9 9 0 01-8-5M12 7v6l4 2', save:'M4 3h13l4 4v14H4zM8 3v6h8V3M8 21v-7h9v7',
         chevron:'M9 6l6 6-6 6', style:'M4 6h6m4 0h6M4 12h11m4 0h1M4 18h2m4 0h10M10 4v4M15 10v4M6 16v4',
+        external:'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', check:'M4 12l5 5L20 6',
+        'icon-box':'M3 4h7v7H3zM14 5h7M14 10h7M3 16h18M3 20h12', 'image-box':'M3 3h18v10H3zM3 11l5-4 4 4 3-2 6 4M3 17h18M3 21h12',
+        testimonial:'M3 4h18v13H11l-5 4v-4H3zM7 9h10M7 13h6',
         file:'M5 2h9l5 5v15H5zM13 2v6h6M9 12h6M9 16h6', expand:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'
     };
     const icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="'+(paths[name]||paths.text)+'"/></svg>';
@@ -41,19 +44,19 @@
         <label class="measure"><input type="number" min="320" max="2560" aria-label="${tr('Szerokość podglądu','Preview width')}">px</label>
         ${tool('fit','expand',tr('Dopasuj szerokość','Fit width'))}
       </div>
-      <div class="views"><button id="seoCheck" title="${tr('Kontrola SEO','SEO checks')}">SEO</button>${tool('commands','search',tr('Polecenia','Commands')+' · Ctrl+K')}${tool('preview','eye',tr('Podgląd','Preview')+' · P')}${tool('tree','layers',structure+' · Ctrl+F')}</div>
+      <div class="views"><button id="seoCheck" title="${tr('Kontrola SEO','SEO checks')}">SEO</button>${tool('commands','search',tr('Polecenia','Commands')+' · Ctrl+K')}${tool('preview','eye',tr('Podgląd','Preview')+' · P')}<a id="open" target="_blank" rel="noopener" aria-label="${tr('Otwórz stronę w nowej karcie','Open page in a new tab')}" title="${tr('Otwórz stronę w nowej karcie','Open page in a new tab')}">${icon('external')}</a>${tool('tree','layers',structure+' · Ctrl+F')}</div>
       <div class="saves"><button id="save" disabled>${icon('save')}${tr('Zapisz w WWM','Save in WWM')}</button>
         <button id="native" disabled>${tr('Zapisz w Elementorze','Save in Elementor')}</button></div>
     </header>
     <main>
       <aside class="inspector">
-        <div class="selection"><span id="typeIcon"></span><b id="kind"></b>${tool('clear','close',tr('Ukryj panel','Hide inspector'))}</div>
-        <div class="identifier"></div>
+        <div class="selection"><span id="typeIcon"></span><b id="kind"></b><span class="identifier"></span>${tool('clear','close',tr('Ukryj panel','Hide inspector'))}</div>
         <div class="tabs"><button data-tab="content">${icon('text')}${contentLabel}</button><button data-tab="style">${icon('style')}${tr('Styl','Style')}</button></div>
         <div class="controls"><section id="props"></section></div>
         <div class="info"></div>
       </aside>
-      <div class="stage"><div class="sheet"><iframe sandbox="allow-same-origin" title="${tr('Podgląd strony','Page preview')}" referrerpolicy="same-origin"></iframe></div></div>
+      <div class="stage"><div class="sheet"><iframe sandbox="allow-same-origin" title="${tr('Podgląd strony','Page preview')}" referrerpolicy="same-origin"></iframe><div class="tag" aria-hidden="true" hidden></div></div>
+        <div class="cover"><div class="spinner"></div><b>${tr('Wczytywanie strony…','Loading page…')}</b><p></p></div></div>
       <aside class="outline">
         <div class="selection">${icon('layers')}<b>${structure}</b>${tool('closeTree','close',tr('Ukryj strukturę','Hide structure'))}</div>
         <label class="search">${icon('search')}<input id="find" type="search" placeholder="${tr('Szukaj elementu','Find element')}" aria-label="${tr('Szukaj','Search')}"><kbd>⌘ F</kbd></label>
@@ -62,7 +65,8 @@
         <button id="revert">${tr('Wróć do ostatniego zapisu','Revert to last save')}</button><button id="reset">${tr('Przywróć oryginał Elementora','Restore Elementor content')}</button></details>
       </aside>
     </main>
-    <footer><span class="page-title"></span><span id="status" role="status">${tr('Wczytywanie strony…','Loading…')}</span><span id="counter"></span></footer>`;
+    <footer><span class="page-title"></span><span id="status" role="status">${tr('Wczytywanie strony…','Loading…')}</span><span id="counter"></span></footer>
+    <div class="toasts" aria-live="polite"></div>`;
     if (c.brand) $('header strong').textContent = c.brand;
     if (c.logo) {
         const logo = document.createElement('img');
@@ -74,10 +78,12 @@
     }
     $('.search kbd').textContent = /Mac/.test(navigator.platform) ? '⌘ F' : 'Ctrl F';
     $('#native').hidden = !c.native;
+    $('#open').hidden = !c.publishedUrl;
+    if (c.publishedUrl) $('#open').href = c.publishedUrl;
     $('.leave').href = c.back;
     $('.page-title').textContent = c.title;
     const frame = $('iframe');
-    const say = s => $('#status').textContent = s;
+    const say = (s, tone='') => { $('#status').textContent = s; $('#status').dataset.tone = tone; };
     const dirty = () => serial(state) !== serial(c.live);
     const el = (tag, parent, label) => {
         const node = document.createElement(tag);
@@ -85,9 +91,86 @@
         parent.append(node);
         return node;
     };
+    const plural = (n,one,few,many,en) => n + ' ' + (c.language === 'en' ? en + (n === 1 ? '' : 's') :
+        n === 1 ? one : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? few : many);
+    const isOpen = () => !!root.querySelector('dialog[open]');
+    function toast(text, tone='', action) {
+        const box = el('div', $('.toasts'));
+        box.className = 'toast ' + tone;
+        if (tone.startsWith('bad')) box.setAttribute('role','alert');
+        el('span', box, text);
+        const remove = () => box.remove();
+        if (action) el('button', box, action.label).onclick = () => { remove(); action.run(); };
+        const close = el('button', box);
+        close.innerHTML = icon('close');
+        close.setAttribute('aria-label', tr('Zamknij komunikat','Dismiss message'));
+        close.onclick = remove;
+        // Messages that report a failure or offer a choice stay until dismissed.
+        if (!action && !tone.startsWith('bad')) setTimeout(remove, 6000);
+        while ($('.toasts').children.length > 3) $('.toasts').firstChild.remove();
+    }
+    function fail(message) {
+        const cover = $('.cover');
+        cover.hidden = false;
+        cover.classList.add('failed');
+        cover.setAttribute('role','alert');
+        $('.cover b').textContent = tr('Nie można edytować podglądu','The preview cannot be edited');
+        $('.cover p').textContent = message;
+        if (!$('.cover button')) el('button', cover, tr('Wczytaj ponownie','Reload')).onclick = () => location.reload();
+        say(message, 'error');
+    }
+    // In-page replacement for confirm(). Resolves to false on Escape or a click outside.
+    function ask({title, text, items=[], ok, tone=''}) {
+        return new Promise(resolve => {
+            const box = el('dialog', root);
+            box.className = 'ask ' + tone;
+            el('h2', box, title).id = 'wwm-ask';
+            box.setAttribute('aria-labelledby','wwm-ask');
+            el('p', box, text);
+            if (items.length) {
+                const ul = el('ul', box);
+                items.slice(0,6).forEach(([name,detail]) => { const li = el('li',ul); el('b',li,name); el('span',li,detail); });
+                if (items.length > 6) el('li', ul, tr('oraz ','and ') + plural(items.length-6,'kolejny element','kolejne elementy','kolejnych elementów','more item'));
+            }
+            const row = el('div', box);
+            row.className = 'choices';
+            el('button', row, tr('Anuluj','Cancel')).onclick = () => box.close();
+            const yes = el('button', row, ok);
+            yes.className = 'yes';
+            yes.onclick = () => box.close('ok');
+            box.addEventListener('click', e => { if (e.target === box) box.close(); });
+            box.onclose = () => { box.remove(); resolve(box.returnValue === 'ok'); };
+            box.showModal();
+            yes.focus();
+        });
+    }
+    // Mirrors the server rules so problems show next to the field, before saving.
+    const rules = {
+        text: (v,original) => v === original ? '' : !v.trim() ? tr('Wpisz tekst. Pole nie może być puste.','Enter some text. This field cannot be empty.') :
+            /[<>\[\]]/.test(v) ? tr('Usuń znaki < > [ ]. To pole przyjmuje sam tekst.','Remove < > [ ]. This field accepts plain text only.') : '',
+        href: v => /^(?:https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i.test(v) && !/[\s<>\[\]]/.test(v) ? '' :
+            tr('Zacznij od https://, /, #, mailto: lub tel: i nie używaj spacji.','Start with https://, /, #, mailto: or tel: and avoid spaces.'),
+        range: (v,min,max) => v === '' || v === undefined || (Number(v) >= min && Number(v) <= max) ? '' : tr('Podaj wartość od ','Enter a value from ') + min + tr(' do ',' to ') + max + ' px.',
+        css: v => (v || '').length <= 2048 && (v || '').split(';').every(d => !d.trim() ||
+            /^\s*(?:color|background-color|line-height|letter-spacing|font-weight|text-align|text-transform|border(?:-(?:radius|color|width|style))?|padding|margin|box-shadow|max-width|width|opacity)\s*:\s*[a-zA-Z0-9.#% ,\-]+(?:!important)?\s*$/.test(d)) ? '' :
+            tr('Nieobsługiwana deklaracja. Wpisz np. text-align: center;','Unsupported declaration. Try text-align: center;')
+    };
+    function problem(row) {
+        const checks = [
+            ...row.after.map((v,i) => ['content', rules.text(v,row.before[i])]),
+            ['content', row.href === undefined ? '' : rules.href(row.href)],
+            ...['size','mobile'].map(k => ['style', rules.range(row.style?.[k],8,160)]),
+            ...['padding','margin-top','margin-bottom','border-radius'].map(k => ['style', rules.range(row.layout?.[k],0,300)]),
+            ['style', rules.css(row.layout?.css)]
+        ];
+        return checks.find(x => x[1]);
+    }
+    const firstProblem = () => {
+        for (const [id,row] of Object.entries(state)) { const found = problem(row); if (found) return {id, tab:found[0], text:found[1]}; }
+    };
     let queued = Promise.resolve();
     function scheduleDraft() {
-        if (!ready || saving || !c.user || !window.ajaxurl) return;
+        if (!ready || saving || !c.user || !window.ajaxurl || firstProblem()) return;
         const body = new URLSearchParams({action:'wwm_save',mode:'draft',source:c.id,nonce:c.nonce,revision:c.revision,changes:serial(state)});
         queued = queued.then(async () => {
             if (saving) return;
@@ -95,9 +178,9 @@
                 const response = await fetch(window.ajaxurl,{method:'POST',body});
                 const result = await response.json();
                 if (!saving && body.get('changes')===serial(state) && dirty()) {
-                    say(result.success ? tr('Szkic prywatny zapisany. Zmiany nie są opublikowane.', "Private draft saved. Changes are unpublished.") : result.data || tr('Nie zapisano szkicu.', "Draft not saved."));
+                    say(result.success ? tr('Szkic prywatny zapisany. Zmiany nie są opublikowane.', "Private draft saved. Changes are unpublished.") : result.data || tr('Nie zapisano szkicu.', "Draft not saved."), result.success ? 'draft' : 'error');
                 }
-            } catch (_) { if (!saving) say(tr('Nie zapisano szkicu na serwerze.', "Could not save draft on the server.")); }
+            } catch (_) { if (!saving) say(tr('Nie zapisano szkicu na serwerze.', "Could not save draft on the server."), 'error'); }
         });
     }
     function invalidate() {
@@ -108,11 +191,14 @@
         $('#native').disabled = localLayout || !c.native || !ready || saving || !!missing.length || !Object.keys(state).length;
         $('#undo').disabled = !undo.length;
         $('#redo').disabled = !redo.length;
-        $('#counter').textContent = nodes.size + tr(' elementów · ', " items \u00b7 ") + Object.keys(state).length + tr(' podmian', " overrides");
-        if (localLayout && !missing.length) say($('#native').title);
-        else if (missing.length) say(tr('Nie rozpoznano: ', "Unmatched elements: ") + missing.join(', ') + tr('. Cofnij te podmiany lub przywróć oryginał.', ". Undo these overrides or restore the original."));
-        else if (c.stale) say(tr('Źródło zmienione w Elementorze. Zapis zastąpi wcześniejsze podmiany.', "The source changed in Elementor. Saving replaces earlier overrides."));
-        else say(dirty() ? tr('Niezapisane zmiany', "Unsaved changes") : tr('Kliknij element strony, aby go edytować.', "Click an element on the page to edit it."));
+        $('#counter').textContent = plural(nodes.size,'element','elementy','elementów','item') + ' · ' + plural(Object.keys(state).length,'podmiana','podmiany','podmian','override');
+        const wrong = firstProblem();
+        if (!wrong) root.querySelectorAll('.toast.invalid').forEach(node => node.remove());
+        if (wrong) say(tr('Popraw pole: ','Fix this field: ') + (names[nodes.get(wrong.id)?.field.type] || '#' + wrong.id) + '. ' + wrong.text, 'error');
+        else if (localLayout && dirty() && !missing.length) say(tr('Niezapisane zmiany. ','Unsaved changes. ') + $('#native').title, 'dirty');
+        else if (missing.length) say(tr('Nie rozpoznano: ', "Unmatched elements: ") + missing.join(', ') + tr('. Cofnij te podmiany lub przywróć oryginał.', ". Undo these overrides or restore the original."), 'error');
+        else if (c.stale) say(tr('Źródło zmienione w Elementorze. Zapis zastąpi wcześniejsze podmiany.', "The source changed in Elementor. Saving replaces earlier overrides."), 'dirty');
+        else say(dirty() ? tr('Niezapisane zmiany', "Unsaved changes") : tr('Wszystko zapisane. Kliknij element strony, aby go edytować.', "All changes saved. Click an element on the page to edit it."), dirty() ? 'dirty' : '');
         clearTimeout(timer);
         timer = setTimeout(() => {
             try {
@@ -166,18 +252,30 @@
         if (layout.css && !/[{}()@<>]/.test(layout.css)) extra += layout.css;
         if (extra) n.style.textContent += base+'{'+extra+'}';
         n.box.classList.toggle('wwm-focus', selected === id);
+        if (selected === id) place();
+    }
+    // Name tag for the selected element. It lives outside the page so it cannot affect its layout.
+    function place() {
+        const tag = $('.tag'), n = nodes.get(selected);
+        if (!n || preview || !frame.contentWindow) { tag.hidden = true; return; }
+        const box = n.box.getBoundingClientRect(), scale = $('.sheet').offsetWidth / (frame.offsetWidth || 1);
+        tag.hidden = box.bottom < 0 || box.top > frame.offsetHeight;
+        tag.textContent = names[n.field.type];
+        tag.style.left = Math.max(0, (box.left - 5) * scale) + 'px';
+        tag.style.top = Math.max(0, (box.top - 4) * scale - 20) + 'px';
     }
     function list() {
         const area = $('.items'), previous = area.scrollTop;
         area.replaceChildren();
         const query = $('#find').value.toLowerCase().trim();
         const groups = new Map();
-        const group = (key,parent,title,glyph) => {
+        const group = (key,parent,title,glyph,hint) => {
             if (groups.has(key)) return groups.get(key);
             const btn = el('button',parent);
             btn.className='branch';
             btn.innerHTML=icon('chevron')+icon(glyph);
-            el('span',btn,title);
+            const name = el('span',btn,title);
+            if (hint) { el('small',name,hint); btn.title = title + ' · ' + hint; }
             const children = el('div',parent);
             children.className='children';
             const toggle = hide => {
@@ -199,15 +297,15 @@
             if (query && !(type+' '+text+' #'+id+' '+n.box.className+' '+n.parents.map(p=>p.label).join(' ')).toLowerCase().includes(query)) return;
             hits++;
             let parent=group('page',area,c.title,'file');
-            n.parents.forEach(p=>parent=group(p.key,parent,p.label,'container'));
+            n.parents.forEach(p=>parent=group(p.key,parent,p.label,'container',p.hint));
             const btn=el('button',parent);
             btn.className='leaf';
             btn.dataset.id=id;
             btn.innerHTML=icon(n.field.type);
             const label=el('span',btn);
             el('b',label,type);
-            el('small',label,text || '#'+id);
-            btn.title=type+' · '+(text || id);
+            el('small',label,text || tr('Brak opisu ALT','No alt text'));
+            btn.title=type+' · '+(text || '#'+id)+(state[id] ? tr(' · zmieniono',' · edited') : '');
             if (state[id]) el('i',btn);
             btn.classList.toggle('on',selected===id);
             btn.setAttribute('aria-current',String(selected===id));
@@ -215,7 +313,12 @@
             btn.onmouseenter=()=>n.box.classList.add('wwm-hover');
             btn.onmouseleave=()=>n.box.classList.remove('wwm-hover');
         });
-        if (!hits) el('small',area,tr('Brak pasujących elementów.','No matching elements.'));
+        if (!hits) {
+            const empty = el('div',area);
+            empty.className = 'empty';
+            el('p',empty,query ? tr('Brak pasujących elementów.','No matching elements.') : tr('Na tej stronie nie ma elementów, które WWM może edytować.','This page has no elements that WWM can edit.'));
+            if (query) el('button',empty,tr('Wyczyść wyszukiwanie','Clear search')).onclick = () => { $('#find').value=''; list(); $('#find').focus(); };
+        }
         area.scrollTop=previous;
     }
     const smallScreen=()=>innerWidth<=850;
@@ -297,6 +400,7 @@
         $('#preview').classList.toggle('on',preview);
         $('#preview').setAttribute('aria-pressed',String(preview));
         frame.contentDocument?.documentElement.classList.toggle('wwm-clean',preview);
+        place();
     }
     $('#preview').onclick=togglePreview;
     function sizeCanvas() {
@@ -310,6 +414,7 @@
         frame.style.transform='scale('+scale+')';
         if(document.activeElement!==$('.measure input')) $('.measure input').value=w;
         $('.measure').title=Math.round(scale*100)+'%';
+        place();
     }
     function viewport(w){
         width=w;
@@ -450,7 +555,7 @@
     }
     function commands(){
         const rows=[
-            ['seoCheck',''],['preview', 'P'],['tree','Ctrl F'],['inspector',''],['desktop',''],['tablet',''],['phone',''],['fit',''],
+            ['seoCheck',''],['preview', 'P'],['tree','Ctrl F'],['inspector',''],['desktop',''],['tablet',''],['phone',''],['fit',''],['open',''],
             ['versions',''],['undo','Ctrl Z'],['redo','Ctrl ⇧ Z'],['save','Ctrl S'],['native','']
         ];
         results.replaceChildren();
@@ -467,8 +572,8 @@
             if(!btn.hidden && !btn.disabled)add((btn.getAttribute('aria-label') || btn.textContent).split(' · ')[0],key,()=>btn.click());
         });
         nodes.forEach((n,id)=>{
-            const text=(state[id]?.after||n.field.texts).join(' ')||state[id]?.alt||n.alt||'';
-            add(names[n.field.type]+' · '+text+' #'+id,'',()=>{
+            const text=(state[id]?.after||n.field.texts).join(' ')||state[id]?.alt||n.alt||'#'+id;
+            add(names[n.field.type]+' · '+text,'',()=>{
                 if(preview)togglePreview();
                 $('#find').value='';
                 select(id,true);
@@ -508,7 +613,7 @@
         if(event.key==='Enter') $('.items .leaf')?.click();
     });
     function shortcuts(event){
-        if(report.open)return;
+        if(isOpen() && !dialog.open)return;
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase()==='k') { event.preventDefault();palette();return; }
         if (dialog.open) return;
         if(event.defaultPrevented || event.target.closest?.('input,textarea,select,[contenteditable=true]') && event.key!=='Escape') return;
@@ -532,51 +637,108 @@
         fn(row);
         if (serial(row.after) === serial(field.texts) && Object.keys(row).length === 3) delete state[selected];
         paint(selected);
-        $('.identifier').classList.toggle('changed',!!state[selected]);
+        sync();
         list();
         invalidate();
     }
-    function input(parent, name, value, callback, kind='text') {
+    // Refresh the parts of the panel that depend on whether the element was edited.
+    function sync() {
+        const row = state[selected];
+        $('.identifier').classList.toggle('changed',!!row);
+        root.querySelectorAll('#props [data-when]').forEach(node => {
+            const key = node.dataset.when;
+            node.hidden = key === 'row' ? !row : key === 'text' ? !row || serial(row.after) === serial(row.before) : !row?.[key];
+        });
+    }
+    let fieldId = 0;
+    function input(parent, name, value, callback, kind='text', check) {
         const label = el('label', parent, name);
         const field = el(kind === 'textarea' ? 'textarea' : 'input', label);
         if (kind !== 'textarea') field.type = kind;
         if (kind === 'checkbox') field.checked = value;
         else field.value = value;
-        field.oninput = () => change(row => callback(row, kind === 'checkbox' ? field.checked : field.value), field);
-        if (kind==='color') {
-            label.className='colour';
-            const hex=el('input',label);
-            hex.type='text';hex.maxLength=7;hex.value=value;
-            hex.setAttribute('aria-label',name+' HEX');
-            hex.oninput=()=>{
-                const v=hex.value.startsWith('#')?hex.value:'#'+hex.value;
-                if(/^#[0-9a-f]{6}$/i.test(v)){field.value=v;change(r=>callback(r,v),hex);}
-            };
-            hex.onblur=()=>{hex.value=field.value;editing=null;};
-            field.addEventListener('input',()=>hex.value=field.value);
+        const note = el('small', parent);
+        note.className = 'error';
+        note.id = 'wwm-error-' + (++fieldId);
+        note.hidden = true;
+        const validate = () => {
+            const message = field.validity.badInput ? tr('Wpisz liczbę.','Enter a number.') : check?.(field.value) || '';
+            note.textContent = message;
+            note.hidden = !message;
+            field.setAttribute('aria-invalid', String(!!message));
+            if (message) field.setAttribute('aria-describedby', note.id); else field.removeAttribute('aria-describedby');
+        };
+        field.oninput = () => { change(row => callback(row, kind === 'checkbox' ? field.checked : field.value), field); validate(); };
+        if (kind==='number') {
+            label.className='numeric';
+            const unit = el('span',label);
+            unit.className='unit';
+            unit.append(field,'px');
         }
-        if (kind==='number') label.className='numeric';
         if (kind==='checkbox') label.className='check';
         field.onblur = () => editing = null;
+        if (check) validate();
         return field;
+    }
+    // An unset colour stays visibly unset instead of showing a value the page does not use.
+    function colour(parent, name, value, fallback, callback) {
+        const line = el('div', parent);
+        line.className = 'colour';
+        el('span', line, name);
+        const clear = el('button', line);
+        clear.innerHTML = icon('close');
+        clear.title = tr('Usuń kolor','Clear colour');
+        clear.setAttribute('aria-label', clear.title + ': ' + name);
+        const picker = el('input', line);
+        picker.type = 'color';
+        picker.setAttribute('aria-label', name);
+        const hex = el('input', line);
+        hex.type = 'text'; hex.maxLength = 7; hex.placeholder = fallback || tr('Brak','None');
+        hex.setAttribute('aria-label', name + ' HEX');
+        const show = v => {
+            value = v || '';
+            picker.value = value || fallback || '#ffffff';
+            picker.classList.toggle('unset', !value && !fallback);
+            hex.value = value;
+            clear.hidden = !value;
+        };
+        const apply = (v,control) => { change(row => callback(row,v),control); };
+        picker.oninput = () => { apply(picker.value,picker); show(picker.value); };
+        hex.oninput = () => {
+            const v = hex.value.startsWith('#') ? hex.value : '#' + hex.value;
+            if (/^#[0-9a-f]{6}$/i.test(v)) { apply(v,hex); value = v; picker.value = v; picker.classList.remove('unset'); clear.hidden = false; }
+        };
+        hex.onblur = () => {
+            if (!hex.value.trim() && value) { apply('',hex); value = ''; }
+            show(value);
+            editing = null;
+        };
+        picker.onblur = () => editing = null;
+        clear.onclick = () => { editing = null; apply(''); show(''); picker.focus(); };
+        show(value);
+        return show;
     }
     function props() {
         const panel = $('#props');
         panel.replaceChildren();
         const n = nodes.get(selected);
-        if (!n) return;
+        if (!n) {
+            $('#kind').textContent = tr('Brak elementu','No element');
+            el('p', panel, tr('WWM nie rozpoznał tu treści do edycji. Obsługuje statyczne nagłówki, teksty, przyciski i zdjęcia z Elementora.','WWM found nothing to edit here. It supports static Elementor headings, text, buttons and images.'));
+            return;
+        }
         const row = state[selected] || {};
         $('#kind').textContent=names[n.field.type];
         $('#typeIcon').innerHTML=icon(n.field.type);
         $('.identifier').textContent='#'+selected;
-        $('.identifier').classList.toggle('changed',!!row.after);
+        $('.identifier').title=tr('Identyfikator elementu w Elementorze','Elementor element ID');
         $('.page-title').textContent=c.title+'  /  '+names[n.field.type];
         setTab(tab);
         const content=el('div',panel);
         content.className='fields';
         n.field.texts.forEach((v,i) => {
             input(content, n.texts.length > 1 ? tr('Fragment ', "Part ") + (i+1) : tr('Treść', "Content"), row.after?.[i] ?? v,
-                (r,val) => r.after[i] = val, 'textarea');
+                (r,val) => r.after[i] = val, 'textarea', val => rules.text(val,v));
         });
         if (n.img) {
             const picture = el('img', content);
@@ -599,12 +761,14 @@
             const url = input(content, tr('Adres linku', "Link URL"), row.href ?? n.href, (r,v) => {
                 r.href = v;
                 r.blank ??= n.blank;
-            });
+                if (v === n.href && r.blank === n.blank) { delete r.href; delete r.blank; }
+            }, 'text', v => v === n.href ? '' : rules.href(v));
             input(content, tr('Otwórz w nowej karcie', "Open in a new tab"), row.href === undefined ? n.blank : row.blank,
                 (r,v) => { r.href = url.value; r.blank = v; }, 'checkbox');
         }
         if(n.field.texts.length) {
             const original=el('details',content);
+            original.dataset.when='text';
             el('summary',original,tr('Oryginalna treść','Original text'));
             el('p',original,n.field.texts.join(' '));
         }
@@ -620,14 +784,16 @@
                 else delete r.style[prop];
                 if (!Object.keys(r.style).length) delete r.style;
             };
-            input(options, tr('Kolor tekstu', "Text colour"), row.style?.color || n.colour || '#222222', (r,v) => update(r,'color',v), 'color');
-            for (const [prop,label] of [['size',tr('Rozmiar (px)', "Size (px)")],['mobile',tr('Telefon do 767 px (px)', "Mobile up to 767 px (px)")]]) {
-                const f = input(options,label,row.style?.[prop] ?? '', (r,v) => update(r,prop,v), 'number');
+            colour(options, tr('Kolor tekstu', "Text colour"), row.style?.color, n.colour, (r,v) => update(r,'color',v));
+            for (const [prop,label] of [['size',tr('Rozmiar', "Size")],['mobile',tr('Rozmiar na telefonie', "Size on mobile")]]) {
+                const f = input(options,label,row.style?.[prop] ?? '', (r,v) => update(r,prop,v), 'number', v => rules.range(v,8,160));
                 f.min = 8; f.max = 160; f.placeholder = tr('Domyślny', "Default");
             }
-            el('button',options,tr('Przywróć wygląd', "Reset typography")).onclick = () => { change(r => { delete r.style; }); props(); };
+            const reset = el('button',options,tr('Przywróć wygląd', "Reset typography"));
+            reset.dataset.when = 'style';
+            reset.onclick = () => { change(r => { delete r.style; }); props(); };
         }
-        if (c.client) return;
+        if (c.client) { sync(); return; }
         const layout = el('details',styles); layout.open=!styles.querySelector('details:not(:last-child)');
         el('summary',layout,tr('Odstępy, tło i CSS', "Spacing, background and CSS"));
         el('small',layout,tr('Tylko zapis w WWM. Zostaw puste pola, aby zachować ustawienia motywu.', "Save in WWM only. Leave blank to retain theme settings."));
@@ -638,19 +804,31 @@
             if (!Object.keys(r.layout).length) delete r.layout;
         };
         for (const [prop,name] of [['padding',tr('Odstęp wewnętrzny', "Padding")],['margin-top',tr('Margines górny', "Top margin")],['margin-bottom',tr('Margines dolny', "Bottom margin")],['border-radius',tr('Zaokrąglenie', "Corner radius")]]) {
-            const f = input(layout,name+' (px)',row.layout?.[prop] ?? '',(r,v)=>updateLayout(r,prop,v),'number');
-            f.min = 0; f.max = 300;
+            const f = input(layout,name,row.layout?.[prop] ?? '',(r,v)=>updateLayout(r,prop,v),'number', v => rules.range(v,0,300));
+            f.min = 0; f.max = 300; f.placeholder = tr('Domyślny', "Default");
         }
-        input(layout,tr('Tło', "Background"),row.layout?.bg || '#ffffff',(r,v)=>updateLayout(r,'bg',v),'color');
-        input(layout,tr('Koniec gradientu', "Gradient end"),row.layout?.end || '#022f59',(r,v)=>{updateLayout(r,'end',v);r.layout.bg ||= '#ffffff';},'color');
-        const css = input(layout,'CSS',row.layout?.css || '',(r,v)=>updateLayout(r,'css',v),'textarea');
+        // A gradient needs both colours, so clearing the first also clears the second.
+        const showBg = colour(layout,tr('Tło', "Background"),row.layout?.bg,'',(r,v)=>{
+            updateLayout(r,'bg',v);
+            if (!v && r.layout?.end) { updateLayout(r,'end',''); showEnd(''); }
+        });
+        const showEnd = colour(layout,tr('Koniec gradientu', "Gradient end"),row.layout?.end,'',(r,v)=>{
+            updateLayout(r,'end',v);
+            if (v && !r.layout.bg) { r.layout.bg = '#ffffff'; showBg('#ffffff'); }
+        });
+        const css = input(layout,'CSS',row.layout?.css || '',(r,v)=>updateLayout(r,'css',v),'textarea', rules.css);
         css.placeholder='text-align: center; border: 1px solid #CCC;';
-        el('button',layout,tr('Przywróć układ', "Reset layout")).onclick=()=>{change(r=>{delete r.layout;});props();};
-        el('button', panel, tr('Przywróć ten element', "Reset this element")).onclick = () => {
+        const resetLayout = el('button',layout,tr('Przywróć układ', "Reset layout"));
+        resetLayout.dataset.when = 'layout';
+        resetLayout.onclick=()=>{change(r=>{delete r.layout;});props();};
+        const resetAll = el('button', panel, tr('Przywróć oryginał tego elementu', "Restore this element's original"));
+        resetAll.dataset.when = 'row';
+        resetAll.onclick = () => {
             checkpoint();
             delete state[selected];
             refresh();
         };
+        sync();
     }
     function select(id, scroll) {
         const previous = selected;
@@ -703,7 +881,7 @@
     if (!c.history.length && !c.restore) el('small', $('#history'), tr('Brak wcześniejszych wersji.', "No previous versions."));
     frame.onload = () => {
         const doc = frame.contentDocument;
-        if (!doc?.body) return say(tr('Podgląd zablokowany. Sprawdź domenę i ustawienia osadzania strony.', "Preview blocked. Check the domain and embedding settings."));
+        if (!doc?.body) return fail(tr('Podgląd zablokowany. Sprawdź domenę i ustawienia osadzania strony.', "Preview blocked. Check the domain and embedding settings."));
         const style = el('style',doc.head);
         style.textContent = `
             html:not(.wwm-clean) .wwm-edit{cursor:pointer!important}
@@ -715,7 +893,7 @@
         doc.addEventListener('keydown',shortcuts);
         doc.addEventListener('keydown',edits);
         const wrappers = doc.querySelectorAll('[data-elementor-id="' + c.id + '"]');
-        if (wrappers.length !== 1) return say(tr('Nie znaleziono jednoznacznego dokumentu Elementora. Sprawdź podgląd i pamięć podręczną.', "Cannot identify the Elementor document. Check the preview and cache."));
+        if (wrappers.length !== 1) return fail(tr('Nie znaleziono jednoznacznego dokumentu Elementora. Sprawdź podgląd i pamięć podręczną.', "Cannot identify the Elementor document. Check the preview and cache."));
         const page = wrappers[0];
         nodes.clear();
         const groups=new Map();
@@ -760,17 +938,42 @@
             if (preview) return;
             const box = event.target.closest('.wwm-edit');
             if (box && nodes.has(box.dataset.id)) select(box.dataset.id,false);
+            else say(tr('Tego fragmentu nie można edytować w WWM. Elementy do edycji podświetlają się po najechaniu.','WWM cannot edit this part. Editable elements are highlighted on hover.'));
         },true);
-        try {
-            const cached = sessionStorage.getItem(key) || (c.draft && serial(c.draft));
-            if (cached && confirm(tr('Odzyskać niezapisane zmiany?', "Recover unsaved changes?"))) state = JSON.parse(cached);
-        } catch (_) {}
         const ordered=[...nodes].sort((a,b)=>a[1].box.compareDocumentPosition(b[1].box)&4?-1:1);
         nodes.clear();
         ordered.forEach(([id,n])=>nodes.set(id,n));
-        selected = nodes.keys().next().value;
+        // Skip wrappers that hold a single child. They add depth without helping navigation.
+        const inside=new Map();
+        nodes.forEach((n,id)=>n.parents.forEach((p,i)=>{
+            if(!inside.has(p))inside.set(p,new Set());
+            inside.get(p).add(n.parents[i+1] || id);
+        }));
+        nodes.forEach(n=>{
+            n.parents=n.parents.filter(p=>inside.get(p).size>1);
+            n.parents.forEach(p=>p.hint ||= n.field.texts[0]);
+        });
+        const viewKey='wwm.view.'+c.id;
+        let view={};
+        try { view=JSON.parse(sessionStorage.getItem(viewKey)) || {}; sessionStorage.removeItem(viewKey); } catch (_) {}
+        selected = nodes.has(view.selected) ? view.selected : nodes.keys().next().value;
+        if (view.tab) tab=view.tab;
+        if (view.width !== undefined) viewport(view.width);
+        // Unsaved work comes back on its own. Discarding it is one click and can be undone.
+        let recovered = false;
+        try {
+            const cached = JSON.parse(sessionStorage.getItem(key)) || c.draft;
+            if (cached && serial(cached) !== serial(c.live)) { undo.push(copy(state)); state = {...copy(cached)}; recovered = true; }
+        } catch (_) {}
         ready = true;
+        $('.cover').hidden = true;
         refresh();
+        frame.contentWindow.addEventListener('scroll',place,{passive:true});
+        new ResizeObserver(place).observe(doc.body);
+        if (view.scroll) frame.contentWindow.scrollTo(0,view.scroll);
+        $('.leaf.on')?.scrollIntoView({block:'nearest'});
+        if (recovered) toast(tr('Przywrócono niezapisane zmiany z poprzedniej sesji.','Restored unsaved changes from your last session.'),'',
+            {label:tr('Odrzuć zmiany','Discard changes'), run:() => restore(c.live)});
         if (Object.keys(c.fields).length > nodes.size) {
             const info = el('small', $('#history').parentElement.parentElement);
             info.textContent = tr('Pominięto elementy bez zgodnego podglądu: ', "Skipped elements that did not match the preview: ") + (Object.keys(c.fields).length - nodes.size);
@@ -778,13 +981,16 @@
         try {
             const notice = sessionStorage.getItem('wwm.notice.' + c.id);
             sessionStorage.removeItem('wwm.notice.' + c.id);
-            if (notice) say(({preserved:tr('Zapis w Elementorze wykonany. Sprawdź odrębną treść WordPressa.','Saved to Elementor. Check separate WordPress content.'),wwm:tr('Zapisano w WWM.', "Saved in WWM."),elementor:tr('Zapisano w Elementorze. Kopię znajdziesz w historii.', "Saved in Elementor. See history for the backup."),restore:tr('Przywrócono dane Elementora.', "Elementor data restored.")})[notice]);
+            if (notice) toast(({preserved:tr('Zapis w Elementorze wykonany. Sprawdź odrębną treść WordPressa.','Saved to Elementor. Check separate WordPress content.'),wwm:tr('Zapisano w WWM.', "Saved in WWM."),elementor:tr('Zapisano w Elementorze. Kopię znajdziesz w historii.', "Saved in Elementor. See history for the backup."),restore:tr('Przywrócono dane Elementora.', "Elementor data restored.")})[notice], notice==='preserved' ? '' : 'good');
         } catch (_) {}
         if (!nodes.size) say(tr('Brak rozpoznanych widżetów. Sprawdź, czy strona używa treści statycznej.', "No recognised widgets. Check whether the content is static."));
     };
+    setTimeout(() => {
+        if (!ready && !$('.cover').classList.contains('failed')) $('.cover p').textContent = tr('To trwa dłużej niż zwykle. Sprawdź, czy strona otwiera się w osobnej karcie.','This is taking longer than usual. Check that the page opens in its own tab.');
+    }, 12000);
     frame.src = c.preview;
     function edits(event) {
-        if (dialog.open || report.open || !(event.ctrlKey || event.metaKey) || saving || !ready) return;
+        if (isOpen() || !(event.ctrlKey || event.metaKey) || saving || !ready) return;
         const k = event.key.toLowerCase();
         if (k === 's') { event.preventDefault(); $('#save').click(); }
         if (k === 'z' && !event.target.matches('textarea,input')) {
@@ -799,12 +1005,31 @@
     $('#save').onclick = () => save('wwm');
     $('#native').onclick = () => save('elementor');
     async function save(mode) {
+        if (saving || (!ready && mode !== 'restore') || isOpen()) return;
+        const wrong = mode !== 'restore' && firstProblem();
+        if (wrong && nodes.has(wrong.id)) {
+            if (preview) togglePreview();
+            tab = wrong.tab;
+            select(wrong.id, true);
+            const field = $('#props [aria-invalid=true]');
+            if (field) { field.closest('details')?.setAttribute('open',''); field.focus(); }
+            toast(tr('Nie zapisano. ','Not saved. ') + wrong.text, 'bad invalid');
+            return;
+        }
+        const describe = ids => ids.map(id => {
+            const n = nodes.get(id), row = state[id];
+            return [n ? names[n.field.type] : '#' + id, row ? row.after.join(' ') || row.alt || '' : tr('powrót do oryginału','back to the original')];
+        });
+        const changed = [...new Set([...Object.keys(state), ...Object.keys(c.live)])].filter(id => serial(state[id]) !== serial(c.live[id]));
         const question = {
-            wwm: tr('Zapisać podmiany tylko w WWM? Na opublikowanej stronie będą widoczne od razu. Oryginał w Elementorze pozostanie bez zmian.', "Save overrides in WWM only? They will appear immediately on published pages. The Elementor source will remain unchanged."),
-            elementor: tr('Zapisać w Elementorze wszystkie podmiany z podglądu, także wcześniej zapisane w WWM? Liczba elementów: ', "Save all preview overrides to Elementor, including earlier WWM changes? Items: ") + Object.keys(state).length + tr('. Zmiany będą trwałe. WWM utworzy kopię przed zapisem.', ". Changes will persist. WWM will back up the original."),
-            restore: tr('Przywrócić dane Elementora z ', "Restore Elementor data from ") + c.restore + tr('? Niezapisane zmiany zostaną utracone. Mogą wrócić poprzednie podmiany WWM.', "? Unsaved changes will be lost and earlier WWM overrides may return.")
+            wwm: {title:tr('Zapisać w WWM?','Save in WWM?'), ok:tr('Zapisz w WWM','Save in WWM'), items:describe(changed),
+                text:tr('Na opublikowanej stronie zmiany będą widoczne od razu. Oryginał w Elementorze pozostanie bez zmian.','Published pages update immediately. The Elementor source stays unchanged.')},
+            elementor: {title:tr('Zapisać na stałe w Elementorze?','Save permanently in Elementor?'), ok:tr('Zapisz w Elementorze','Save in Elementor'), tone:'native', items:describe(Object.keys(state)),
+                text:tr('Do Elementora trafią wszystkie podmiany z podglądu, także zapisane wcześniej w WWM. Przed zapisem powstanie kopia, z której można wrócić.','Elementor receives every override in the preview, including earlier WWM saves. A backup is made first so you can go back.')},
+            restore: {title:tr('Przywrócić dane Elementora?','Restore Elementor data?'), ok:tr('Przywróć','Restore'),
+                text:tr('Wróci kopia z ','This brings back the backup from ') + c.restore + tr('. Niezapisane zmiany zostaną utracone. Mogą wrócić poprzednie podmiany WWM.','. Unsaved changes will be lost and earlier WWM overrides may return.')}
         };
-        if (saving || (!ready && mode !== 'restore') || !confirm(question[mode])) return;
+        if (!await ask(question[mode])) return;
         saving = true;
         root.inert = true;
         say(tr('Sprawdzanie strony i zapis…', "Checking and saving\u2026"));
@@ -817,12 +1042,14 @@
             clearTimeout(timer);
             c.live = copy(state);
             try { sessionStorage.removeItem(key); } catch (_) {}
-            try { sessionStorage.setItem('wwm.notice.' + c.id, result.data?.synced===false ? 'preserved' : mode); } catch (_) {}
+            try { sessionStorage.setItem('wwm.notice.' + c.id, mode==='elementor' && result.data?.synced===false ? 'preserved' : mode); } catch (_) {}
+            try { sessionStorage.setItem('wwm.view.' + c.id, serial({selected,tab,width,scroll:frame.contentWindow?.scrollY || 0})); } catch (_) {}
             location.reload();
         } catch (error) {
             saving = false;
             root.inert = false;
-            say(tr('Nie zapisano. ', "Save failed. ") + error.message);
+            say(tr('Nie zapisano. Zmiany są nadal w edytorze.', "Save failed. Your changes are still in the editor."), 'error');
+            toast(tr('Nie zapisano. ', "Save failed. ") + error.message, 'bad');
         }
     };
 })();

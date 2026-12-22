@@ -1,0 +1,31 @@
+/* Motion for pages built from WWM templates. Without this file, or with reduced motion, pages are static and complete. */
+.wwm-fx{overflow-x:clip}
+.wwm-fx .wp-block-button__link{transition:translate .2s,box-shadow .2s}
+.wwm-fx .wp-block-column.has-background{transition:translate .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s}
+.wwm-fx .wp-block-details summary{cursor:pointer}
+@media(hover:hover){
+ .wwm-fx .wp-block-button__link:hover{translate:0 -3px;box-shadow:0 8px 18px #0003}
+ .wwm-fx .wp-block-column.has-background:hover{translate:0 -8px;box-shadow:0 18px 36px #0d153626}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+ /* First band: plays once on load, needs no script. */
+ .wwm-fx:first-child :is(h1,h2,p,.wp-block-buttons){animation:wwm-rise .8s cubic-bezier(.2,.7,.2,1) both}
+ .wwm-fx:first-child p{animation-delay:.12s}
+ .wwm-fx:first-child .wp-block-buttons{animation-delay:.24s}
+ .wwm-fx-turn img{animation:wwm-turn 1.3s cubic-bezier(.2,.8,.2,1) both}
+ .wwm-fx-paint img{animation:wwm-paint 1.4s cubic-bezier(.65,0,.2,1) .2s both}
+ .wwm-fx:has(>.wwm-fx-lift){overflow:clip}
+ .wwm-fx-lift img{animation:wwm-lift 1.2s cubic-bezier(.2,.8,.2,1) .15s both}
+ .wwm-fx-open img{animation:wwm-open 1.3s cubic-bezier(.3,.7,.2,1) both}
+ .wwm-fx-tilt{perspective:1000px}
+ .wwm-fx-tilt img{animation:wwm-rise 1s cubic-bezier(.2,.8,.2,1) both;transform:rotateX(var(--wwm-x,0deg)) rotateY(var(--wwm-y,0deg));transition:transform .35s ease-out}
+ /* Later bands: effects.js hides only what is still below the screen. */
+ .wwm-fx-wait{opacity:0}
+ .wwm-fx-in{animation:wwm-rise .75s cubic-bezier(.2,.7,.2,1) var(--wwm-delay,0s) both}
+ .wwm-fx details[open]>:not(summary){animation:wwm-rise .4s ease-out}
+}
+@keyframes wwm-rise{from{opacity:0;translate:0 34px}}
+@keyframes wwm-turn{from{opacity:0;rotate:-14deg;scale:.82}}
+@keyframes wwm-paint{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes wwm-lift{from{translate:0 45%}}
+@keyframes wwm-open{from{clip-path:circle(12%)}to{clip-path:circle(75%)}}

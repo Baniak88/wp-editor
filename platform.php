@@ -44,7 +44,7 @@ add_action( 'admin_post_wwm_options', function () {
         'logo' => esc_url_raw( wp_unslash( $_POST['logo'] ?? '' ), [ 'https' ] ),
         'client' => isset( $_POST['client'] ), 'updates' => isset( $_POST['updates'] ),
     ] );
-    wp_safe_redirect( studio_url( 0 ) );
+    wp_safe_redirect( add_query_arg( 'saved', 1, studio_url( 0 ) ) );
     exit;
 } );
 
@@ -68,34 +68,110 @@ function dashboard() {
             $links['customize.php'] = label( 'Nagłówek i stopka w motywie', 'Theme header and footer' );
         }
     }
-    echo '<div class="wrap wwm-home"><h1><span>W</span> ' . esc_html( brand() ) . '</h1><p>' . esc_html( label( 'Na liście wybierz „WWM · Edytuj wizualnie” przy dokumencie Elementora. W edytorze blokowym otwórz panel WWM.', 'Choose WWM visual editing next to an Elementor document or open the WWM sidebar in the block editor.' ) ) . '</p>';
-    foreach ( $links as $path => $name ) echo '<a style="margin:0 6px 8px 0" class="button button-primary" href="' . esc_url( admin_url( $path ) ) . '">' . esc_html( $name ) . '</a>';
+    ?>
+    <div class="wrap wwm-home">
+    <h1><span>W</span> <?php echo esc_html( brand() ); ?></h1>
+    <?php if ( isset( $_GET['saved'] ) ) : ?>
+        <p class="wwm-saved" role="status"><?php echo esc_html( label( 'Ustawienia zapisane.', 'Settings saved.' ) ); ?></p>
+    <?php endif; ?>
+    <?php document_list(); template_gallery(); ?>
+    <h2><?php echo esc_html( label( 'Skróty', 'Shortcuts' ) ); ?></h2>
+    <nav class="wwm-links">
+    <?php foreach ( $links as $path => $name ) echo '<a href="' . esc_url( admin_url( $path ) ) . '">' . esc_html( $name ) . '</a>'; ?>
+    </nav>
+    <?php
     if ( ! $admin ) { echo '</div>'; return; }
     $seo = seo_plugins();
+    $origin = array_flip( [ 'host', 'scheme', 'port' ] );
+    $same = array_intersect_key( wp_parse_url( admin_url() ), $origin ) === array_intersect_key( wp_parse_url( home_url() ), $origin );
+    $modern = method_exists( 'WP_HTML_Tag_Processor', 'set_modifiable_text' );
+    $public = (bool) get_option( 'blog_public' );
+    $cache = defined( 'WP_CACHE' ) && WP_CACHE;
+    // Name, value, needs attention.
     $checks = [
-        'WordPress' => get_bloginfo( 'version' ) . ( method_exists( 'WP_HTML_Tag_Processor', 'set_modifiable_text' ) ? ' ✓' : ' (6.7+ required)' ),
-        'PHP' => PHP_VERSION,
-        'Elementor' => defined( 'ELEMENTOR_VERSION' ) ? ELEMENTOR_VERSION : label( 'Nieaktywny. Edycja wizualna niedostępna.', 'Inactive. Visual editing unavailable.' ),
-        'WooCommerce' => defined( 'WC_VERSION' ) ? WC_VERSION : label( 'Nieaktywny', 'Inactive' ),
-        'SEO' => count( $seo ) > 1 ? implode( ', ', $seo ) . label( ' · Sprawdź konflikt.', ' · Check for conflicts.' ) : ( implode( ', ', $seo ) ?: label( 'Nie wykryto znanego dodatku', 'No recognised SEO plugin' ) ),
-        label( 'Motyw', 'Theme' ) => wp_get_theme()->get( 'Name' ),
-        label( 'Domena podglądu', 'Preview origin' ) => array_intersect_key( wp_parse_url( admin_url() ), array_flip( ['host','scheme','port'] ) ) === array_intersect_key( wp_parse_url( home_url() ), array_flip( ['host','scheme','port'] ) ) ? 'OK' : label( 'Różne adresy mogą blokować podgląd', 'Different origins may block preview' ),
-        label( 'Widoczność strony', 'Site visibility' ) => get_option('blog_public') ? label('Indeksowanie dozwolone w ustawieniach WP','Indexing allowed in WP settings') : label('WordPress zniechęca do indeksowania','WordPress discourages indexing'),
-        'Cache' => defined( 'WP_CACHE' ) && WP_CACHE ? label( 'Sprawdź wykluczenie wwm_canvas', 'Check exclusion for wwm_canvas' ) : 'WP_CACHE off',
+        [ 'WordPress', get_bloginfo( 'version' ) . ( $modern ? '' : label( ' · Edycja wizualna wymaga 6.7+', ' · Visual editing requires 6.7+' ) ), ! $modern ],
+        [ 'PHP', PHP_VERSION, false ],
+        [ 'Elementor', defined( 'ELEMENTOR_VERSION' ) ? ELEMENTOR_VERSION : label( 'Nieaktywny. Edycja wizualna niedostępna.', 'Inactive. Visual editing unavailable.' ), ! defined( 'ELEMENTOR_VERSION' ) ],
+        [ 'WooCommerce', defined( 'WC_VERSION' ) ? WC_VERSION : label( 'Nieaktywny', 'Inactive' ), false ],
+        [ 'SEO', count( $seo ) > 1 ? implode( ', ', $seo ) . label( ' · Sprawdź konflikt.', ' · Check for conflicts.' ) : ( implode( ', ', $seo ) ?: label( 'Nie wykryto znanego dodatku', 'No recognised SEO plugin' ) ), count( $seo ) > 1 ],
+        [ label( 'Motyw', 'Theme' ), wp_get_theme()->get( 'Name' ), false ],
+        [ label( 'Domena podglądu', 'Preview origin' ), $same ? label( 'Zgodna', 'Matches' ) : label( 'Różne adresy mogą blokować podgląd', 'Different origins may block preview' ), ! $same ],
+        [ label( 'Widoczność strony', 'Site visibility' ), $public ? label( 'Indeksowanie dozwolone w ustawieniach WP', 'Indexing allowed in WP settings' ) : label( 'WordPress zniechęca do indeksowania', 'WordPress discourages indexing' ), ! $public ],
+        [ 'Cache', $cache ? label( 'Sprawdź wykluczenie wwm_canvas', 'Check exclusion for wwm_canvas' ) : label( 'WP_CACHE wyłączone', 'WP_CACHE off' ), $cache ],
     ];
-    echo '<h2>' . esc_html( label( 'Diagnostyka', 'Diagnostics' ) ) . '</h2><table style="max-width:800px" class="widefat striped">';
-    foreach ( $checks as $name => $value ) echo '<tr><th>' . esc_html( $name ) . '</th><td>' . esc_html( $value ) . '</td></tr>';
-    echo '</table><h2>' . esc_html( label( 'Ustawienia', 'Settings' ) ) . '</h2><form action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" method="post"><input type="hidden" name="action" value="wwm_options">';
+    usort( $checks, function ( $a, $b ) { return $b[2] <=> $a[2]; } );
+    $issues = count( array_filter( array_column( $checks, 2 ) ) );
+    echo '<h2>' . esc_html( label( 'Ustawienia', 'Settings' ) ) . '</h2><form class="wwm-settings" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" method="post"><input type="hidden" name="action" value="wwm_options">';
     wp_nonce_field( 'wwm_options' );
     ?>
-    <p><label>Panel <select name="language"><option value="pl">Polski</option><option value="en" <?php selected( option('language'), 'en' ); ?>>English (UK)</option></select></label></p>
-    <p><label><?php echo esc_html( label('Nazwa','Name') ); ?> <input name="brand" maxlength="35" value="<?php echo esc_attr(brand()); ?>"></label></p>
-    <p><label>Logo (HTTPS) <input class="regular-text" type="url" name="logo" value="<?php echo esc_attr(option('logo')); ?>"></label></p>
-    <p><label><input type="checkbox" name="client" <?php checked(option('client')); ?>><?php echo esc_html(label('Tryb klienta w WWM dla osób bez uprawnień administratora. Tylko tekst i zdjęcia. Nie ogranicza innych edytorów.', 'WWM client mode for non-admins. Text and images only. Other editors are unaffected.')); ?></label></p>
-    <p><label><input type="checkbox" name="updates" <?php checked(option('updates')); ?>><?php echo esc_html(label('Sprawdzaj wydania w GitHub Releases. Automatyczną instalację włącz osobno w panelu Wtyczki.', 'Check GitHub Releases. Enable automatic installation separately under Plugins.')); ?></label></p>
+    <label for="wwm-language"><?php echo esc_html( label( 'Język panelu', 'Panel language' ) ); ?></label>
+    <select id="wwm-language" name="language"><option value="pl">Polski</option><option value="en" <?php selected( option('language'), 'en' ); ?>>English (UK)</option></select>
+    <label for="wwm-brand"><?php echo esc_html( label( 'Nazwa', 'Name' ) ); ?></label>
+    <input id="wwm-brand" type="text" name="brand" maxlength="35" value="<?php echo esc_attr( brand() ); ?>">
+    <label for="wwm-logo">Logo</label>
+    <div><input id="wwm-logo" type="url" name="logo" placeholder="https://" aria-describedby="wwm-logo-help" value="<?php echo esc_attr( option('logo') ); ?>">
+        <small id="wwm-logo-help"><?php echo esc_html( label( 'Adres obrazu HTTPS. Zastępuje literę W w edytorze.', 'HTTPS image address. Replaces the W in the editor.' ) ); ?></small></div>
+    <label class="wwm-check"><input type="checkbox" name="client" <?php checked( option('client') ); ?>><span><b><?php echo esc_html( label( 'Tryb klienta', 'Client mode' ) ); ?></b>
+        <small><?php echo esc_html( label( 'Osoby bez uprawnień administratora zmieniają w WWM tylko tekst i zdjęcia. Nie ogranicza innych edytorów.', 'Non-admins can only change text and images in WWM. Other editors are unaffected.' ) ); ?></small></span></label>
+    <label class="wwm-check"><input type="checkbox" name="updates" <?php checked( option('updates') ); ?>><span><b><?php echo esc_html( label( 'Sprawdzaj aktualizacje w GitHub Releases', 'Check GitHub Releases for updates' ) ); ?></b>
+        <small><?php echo esc_html( label( 'Automatyczną instalację włącz osobno w panelu Wtyczki.', 'Enable automatic installation separately under Plugins.' ) ); ?></small></span></label>
+    <button class="button button-primary"><?php echo esc_html( label( 'Zapisz ustawienia', 'Save settings' ) ); ?></button>
+    </form>
+    <details class="wwm-checks"<?php echo $issues ? ' open' : ''; ?>><summary><?php
+        echo esc_html( label( 'Diagnostyka', 'Diagnostics' ) );
+        echo '<span class="' . ( $issues ? 'warn' : 'fine' ) . '">' . esc_html( $issues ? label( 'Do sprawdzenia: ', 'To review: ' ) . $issues : label( 'Bez uwag', 'No issues' ) ) . '</span>';
+    ?></summary><table class="widefat">
+    <?php foreach ( $checks as [ $name, $value, $warn ] ) echo '<tr' . ( $warn ? ' class="warn"' : '' ) . '><th scope="row">' . esc_html( $name ) . '</th><td>' . esc_html( $value ) . '</td></tr>'; ?>
+    </table></details></div>
     <?php
-    submit_button( label( 'Zapisz ustawienia', 'Save settings' ) );
-    echo '</form></div>';
+}
+
+// Start with the task: documents that can be opened in the visual editor.
+function document_list() {
+    $find = isset( $_GET['find'] ) && is_string( $_GET['find'] ) ? sanitize_text_field( wp_unslash( $_GET['find'] ) ) : '';
+    $query = new \WP_Query( [
+        'post_type' => types(), 'post_status' => [ 'publish', 'draft', 'pending', 'private', 'future' ],
+        'meta_key' => '_elementor_data', 's' => $find, 'posts_per_page' => 50,
+        'orderby' => 'modified', 'order' => 'DESC', 'no_found_rows' => true, 'ignore_sticky_posts' => true,
+    ] );
+    $posts = array_filter( $query->posts, function ( $post ) { return text_access( $post->ID ); } );
+    $rest = max( 0, count( $posts ) - 12 );
+    $posts = array_slice( $posts, 0, 12 );
+    ?>
+    <div class="wwm-head"><h2><?php echo esc_html( label( 'Edytuj stronę', 'Edit a page' ) ); ?></h2>
+    <?php if ( $posts || '' !== $find ) : ?>
+        <form method="get" role="search"><input type="hidden" name="post_type" value="page"><input type="hidden" name="page" value="wwm-visual">
+        <input type="search" name="find" value="<?php echo esc_attr( $find ); ?>" placeholder="<?php echo esc_attr( label( 'Szukaj strony', 'Find a page' ) ); ?>" aria-label="<?php echo esc_attr( label( 'Szukaj strony', 'Find a page' ) ); ?>">
+        <button class="button"><?php echo esc_html( label( 'Szukaj', 'Search' ) ); ?></button></form>
+    <?php endif; ?></div>
+    <?php
+    if ( ! $posts ) {
+        if ( '' !== $find ) {
+            $text = label( 'Nie znaleziono strony pasującej do wyszukiwania.', 'No page matches your search.' );
+        } elseif ( ! did_action( 'elementor/loaded' ) ) {
+            $text = label( 'Włącz Elementora, aby edytować strony wizualnie.', 'Activate Elementor to edit pages visually.' );
+        } else {
+            $text = label( 'Nie ma tu jeszcze stron z Elementora, które możesz edytować. Strony blokowe edytujesz w edytorze WordPressa, w panelu WWM.', 'There are no Elementor pages you can edit yet. For block pages, open the WWM sidebar in the WordPress editor.' );
+        }
+        echo '<p class="wwm-empty">' . esc_html( $text );
+        if ( '' !== $find ) echo ' <a href="' . esc_url( studio_url( 0 ) ) . '">' . esc_html( label( 'Pokaż wszystkie', 'Show all' ) ) . '</a>';
+        echo '</p>';
+        return;
+    }
+    echo '<ul class="wwm-docs">';
+    foreach ( $posts as $post ) {
+        $title = get_the_title( $post ) ?: label( '(bez tytułu)', '(no title)' );
+        $status = get_post_status_object( $post->post_status );
+        $meta = [ get_post_type_object( $post->post_type )->labels->singular_name ];
+        if ( 'publish' !== $post->post_status && $status ) $meta[] = $status->label;
+        /* translators: %s is a human-readable time difference. */
+        $meta[] = sprintf( label( 'zmieniono %s temu', 'edited %s ago' ), human_time_diff( get_post_modified_time( 'U', true, $post ) ) );
+        echo '<li><div><a class="wwm-title" href="' . esc_url( studio_url( $post->ID ) ) . '">' . esc_html( html_entity_decode( $title, ENT_QUOTES, 'UTF-8' ) ) . '</a><small>' . esc_html( implode( ' · ', $meta ) ) . '</small></div>';
+        if ( is_post_publicly_viewable( $post ) ) echo '<a class="wwm-view" href="' . esc_url( get_permalink( $post ) ) . '">' . esc_html( label( 'Zobacz', 'View' ) ) . '</a>';
+        echo '<a class="button button-primary" href="' . esc_url( studio_url( $post->ID ) ) . '" aria-label="' . esc_attr( label( 'Edytuj wizualnie: ', 'Edit visually: ' ) . wp_strip_all_tags( $title ) ) . '">' . esc_html( label( 'Edytuj', 'Edit' ) ) . '</a></li>';
+    }
+    echo '</ul>';
+    if ( $rest ) echo '<p>' . esc_html( label( 'Widać 12 ostatnio zmienianych stron. Pozostałe znajdziesz wyszukiwarką.', 'Showing the 12 most recently edited pages. Use search to find the others.' ) ) . '</p>';
 }
 
 // Only offer packaged, stable GitHub Releases from this repository.

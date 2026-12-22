@@ -31,14 +31,14 @@ add_action( 'admin_menu', function () {
     add_action( 'load-' . $hook, function () {
         $id = absint( $_GET['source'] ?? 0 );
         if ( ! $id ) {
-            wp_enqueue_style( 'wwm-dashboard', plugins_url( 'dashboard.css', __FILE__ ), [], '1.0.0-beta.3' );
+            wp_enqueue_style( 'wwm-dashboard', plugins_url( 'dashboard.css', __FILE__ ), [], '1.0.0-beta.6' );
             return;
         }
         if ( ! text_access( $id ) ) wp_die( 'Potrzebujesz WordPressa 6.7+, aktywnego Elementora i uprawnień do edycji oraz publikacji stron.' );
         [ $raw, $live, $hash, $changes, $rev ] = text_state( $id );
         if ( current_user_can( 'upload_files' ) ) wp_enqueue_media( [ 'post' => $id ] );
-        wp_enqueue_script( 'wwm-visual', plugins_url( 'visual.js', __FILE__ ), [], '1.0.0-beta.3', true );
-        wp_enqueue_style( 'wwm-visual', plugins_url( 'visual.css', __FILE__ ), [], '1.0.0-beta.3' );
+        wp_enqueue_script( 'wwm-visual', plugins_url( 'visual.js', __FILE__ ), [], '1.0.0-beta.6', true );
+        wp_enqueue_style( 'wwm-visual', plugins_url( 'visual.css', __FILE__ ), [], '1.0.0-beta.6' );
         $backup = native_backup( $id, $hash );
         $can_restore = $backup && $backup['overlay'] === hash( 'sha256', serialize( $live ) );
         $config = [
