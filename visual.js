@@ -168,6 +168,18 @@
     const firstProblem = () => {
         for (const [id,row] of Object.entries(state)) { const found = problem(row); if (found) return {id, tab:found[0], text:found[1]}; }
     };
+    // Other plugins can print markup around the reply, so look for our JSON inside it.
+    async function readReply(response) {
+        const text = await response.text();
+        const start = text.lastIndexOf('{"success":');
+        for (let end = text.length; start >= 0 && (end = text.lastIndexOf('}', end - 1)) > start;) {
+            try { return JSON.parse(text.slice(start, end + 1)); } catch (_) {}
+        }
+        if (response.status === 403 || /^(-1|0)$/.test(text.trim())) throw new Error(tr('Sesja WordPressa wygasła. Zaloguj się w nowej karcie, a potem odśwież edytor.','Your WordPress session has expired. Sign in on a new tab, then refresh the editor.'));
+        const error = new Error(tr('Serwer zwrócił nieczytelną odpowiedź. Zapis mógł się udać. Odśwież edytor i sprawdź stronę.','The server sent an unreadable reply. The save may have worked. Refresh the editor and check the page.'));
+        error.unclear = true;
+        throw error;
+    }
     let queued = Promise.resolve();
     function scheduleDraft() {
         if (!ready || saving || !c.user || !window.ajaxurl || firstProblem()) return;
@@ -176,7 +188,7 @@
             if (saving) return;
             try {
                 const response = await fetch(window.ajaxurl,{method:'POST',body});
-                const result = await response.json();
+                const result = await readReply(response);
                 if (!saving && body.get('changes')===serial(state) && dirty()) {
                     say(result.success ? tr('Szkic prywatny zapisany. Zmiany nie są opublikowane.', "Private draft saved. Changes are unpublished.") : result.data || tr('Nie zapisano szkicu.', "Draft not saved."), result.success ? 'draft' : 'error');
                 }
@@ -1037,7 +1049,7 @@
             await queued;
             const body = new URLSearchParams({action:'wwm_save',mode,source:c.id,nonce:c.nonce,revision:c.revision,changes:serial(state)});
             const response = await fetch(window.ajaxurl,{method:'POST',body});
-            const result = await response.json();
+            const result = await readReply(response);
             if (!result.success) throw new Error(result.data || tr('Odśwież sesję WordPressa.', "Refresh your WordPress session."));
             clearTimeout(timer);
             c.live = copy(state);
@@ -1048,8 +1060,9 @@
         } catch (error) {
             saving = false;
             root.inert = false;
-            say(tr('Nie zapisano. Zmiany są nadal w edytorze.', "Save failed. Your changes are still in the editor."), 'error');
-            toast(tr('Nie zapisano. ', "Save failed. ") + error.message, 'bad');
+            root.querySelectorAll('.toast.bad').forEach(node => node.remove());
+            say(error.unclear ? tr('Nie wiadomo, czy zapis się udał.','It is unclear whether the save worked.') : tr('Nie zapisano. Zmiany są nadal w edytorze.', "Save failed. Your changes are still in the editor."), 'error');
+            toast((error.unclear ? '' : tr('Nie zapisano. ', "Save failed. ")) + error.message, 'bad', {label:tr('Odśwież','Refresh'), run:() => location.reload()});
         }
     };
 })();

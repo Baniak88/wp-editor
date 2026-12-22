@@ -1,14 +1,24 @@
-# WWM Content Editor 1.0.0-beta.6
+# WWM Content Editor 1.0.0-beta.8
 
-**[Pobierz wp-editor-1.0.0-beta.6.zip](https://github.com/Baniak88/wp-editor/raw/refs/heads/main/downloads/wp-editor-1.0.0-beta.6.zip)**
+**[Pobierz wp-editor-1.0.0-beta.8.zip](https://github.com/Baniak88/wp-editor/raw/refs/heads/main/downloads/wp-editor-1.0.0-beta.8.zip)**
 
 W WordPressie wybierz **Wtyczki → Dodaj wtyczkę → Wyślij wtyczkę na serwer**. Wskaż pobrany ZIP bez rozpakowywania. Do instalacji użyj paczki z folderu `downloads`. Opcja GitHub „Code → Download ZIP” pobiera całe repozytorium.
 
 Suma SHA-256 paczki instalacyjnej
 
-`672ab1a45239305520b4de693ecf3e0d4b8392df37169d06c59a7dbf9b299e0d`
+`69084d9edfbdad193e4be351e19bb10b80e64e598d48b592271a05ca905a3d96`
 
 Wersja testowa dla WordPressa 6.5+ z edytorem blokowym i PHP 7.4+. Przetestuj na kopii witryny. Wgraj ZIP w menu Wtyczki → Dodaj wtyczkę i aktywuj.
+
+## Beta 8 · język i powiadomienia
+
+- Przełącznik **Polski / English** jest u góry pulpitu WWM Studio. Każda osoba wybiera język dla siebie. Bez wyboru obowiązuje język domyślny z ustawień, a gdy go nie ma, język WordPressa.
+- Komunikaty zapisu i błędów są dostępne w obu językach.
+- Powiadomienia WordPressa i innych wtyczek pojawiają się nad panelem, a nie w środku.
+
+## Beta 7 · poprawka zapisu
+
+Naprawiono komunikat „Nie zapisano. Unexpected token '<'” na stronach, na których Elementor lub dodatek dopisuje style do odpowiedzi serwera. Zapis się wtedy udawał, ale edytor tego nie rozpoznawał, a kolejna próba kończyła się informacją o zmienionej stronie.
 
 ## Beta 6 · efekty w szablonach
 
@@ -76,7 +86,7 @@ Kliknij widżet na podglądzie lub wybierz go w drzewie po prawej. Po lewej prze
 
 Najpierw wykonaj pełną kopię zapasową. Na witrynie testowej wybierz Wtyczki → Dodaj wtyczkę → Wyślij wtyczkę na serwer i wskaż ZIP. Przy aktualizacji z 0.4.0 wybierz zastąpienie bieżącej wersji. Zachowaj tę samą nazwę folderu wp-editor.
 
-- **Strony → WWM Studio**. Administrator ma diagnostykę wersji, domen, pamięci podręcznej i obecności wybranych dodatków. Panel zawiera skróty do natywnych narzędzi menu, nagłówka i stopki. Dostępność zależy od motywu. Ustaw nazwę, adres HTTPS logo oraz język głównego interfejsu. Część komunikatów technicznych i przykładów pozostaje po polsku.
+- **Strony → WWM Studio**. Administrator ma diagnostykę wersji, domen, pamięci podręcznej i obecności wybranych dodatków. Panel zawiera skróty do natywnych narzędzi menu, nagłówka i stopki. Dostępność zależy od motywu. Ustaw nazwę, adres HTTPS logo oraz domyślny język.
 - **Tryb klienta**. Dla osób bez uprawnienia manage_options ogranicza WWM do tekstu i zdjęć. Nie dodaje uprawnień do witryny. Nie zmienia dostępu do innych edytorów ani biblioteki plików. Przydziel odpowiednią rolę WordPressa.
 - **Gutenberg**. Wybierz panel WWM Studio z menu edytora. Dodaj baner, usługi, kontakt lub FAQ. Przeciągaj, duplikuj lub przesuwaj główne bloki strzałkami. Sprawdź kotwice po powieleniu. Użyj standardowego zapisu WordPressa. Nowe sekcje są blokami WordPressa. Nie zmieniają danych Elementora.
 - **Elementor**. Działa na stronach, wpisach oraz pojedynczych produktach WooCommerce z własnym dokumentem Elementora. Widżety dynamiczne i globalne szablony produktów pozostają poza zakresem. W panelu Odstępy, tło i CSS użyj żółtego przycisku Zapisz w WWM. Opcje układu nie są przenoszone do źródła Elementora. Pole CSS obsługuje pojedyncze deklaracje dla wybranego widżetu bez selektorów, funkcji, importów i adresów URL. Przykład `border: 1px solid #ccc; text-align: center;`.

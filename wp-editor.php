@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WWM Content Editor
  * Description: Edycja tekstu ze stylami Elementora, kopie blokowe i studio HTML.
- * Version: 1.0.0-beta.6
+ * Version: 1.0.0-beta.8
  * Update URI: https://github.com/Baniak88/wp-editor
  * Requires at least: 6.5
  * Requires PHP: 7.4
@@ -42,7 +42,7 @@ function source_id() {
 
 add_action( 'admin_notices', function () {
     if ( source_id() && ! get_current_screen()->is_block_editor() ) {
-        echo '<div class="notice notice-error"><p>WWM wymaga włączonego edytora blokowego dla stron.</p></div>';
+        echo '<div class="notice notice-error"><p>' . esc_html( label( 'WWM wymaga włączonego edytora blokowego dla stron.', 'WWM requires the block editor to be enabled for pages.' ) ) . '</p></div>';
     }
 } );
 
@@ -102,13 +102,13 @@ add_action( 'enqueue_block_editor_assets', function () {
     $raw = get_post_meta( $id, '_elementor_data', true );
     $data = is_string( $raw ) ? json_decode( $raw, true ) : null;
     $config = [
-        'en' => option('language') === 'en',
+        'en' => english(),
         'title' => get_post_field( 'post_title', $id, 'raw' ),
         'nodes' => is_array( $data ) ? clean_nodes( $data ) : [],
     ];
     wp_enqueue_script( 'wwm-content', plugins_url( 'import.js', __FILE__ ),
         [ 'wp-blocks', 'wp-block-library', 'wp-data', 'wp-dom-ready', 'wp-editor', 'wp-components', 'wp-element' ],
-        '1.0.0-beta.6', true );
+        '1.0.0-beta.8', true );
     wp_add_inline_script( 'wwm-content', 'window.wwmImport=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
 } );
 
@@ -116,10 +116,10 @@ add_action( 'admin_menu', function () {
     $screen = add_submenu_page( 'edit.php?post_type=page', 'WWM HTML', 'WWM HTML', 'edit_pages', 'wwm-html', '__return_null' );
     add_action( 'load-' . $screen, function () {
         if ( limited() || ! current_user_can( 'edit_pages' ) ) {
-            wp_die( 'Brak dostępu.' );
+            wp_die( esc_html( label( 'Brak dostępu.', 'Access denied.' ) ) );
         }
         $template = file_get_contents( __DIR__ . '/studio.html' );
-        if ( option('language') === 'en' ) {
+        if ( english() ) {
             $template = strtr( $template, [
                 'lang="pl"' => 'lang="en-GB"', 'Strony' => 'Pages', 'Tytuł strony' => 'Page title', 'Strona główna' => 'Home',
                 'Kod HTML' => 'HTML code', 'Edytor HTML' => 'HTML editor', 'Wczytaj plik' => 'Load file', 'Wyczyść' => 'Clear',
@@ -145,15 +145,15 @@ add_action( 'admin_menu', function () {
 add_action( 'admin_post_wwm_draft', function () {
     check_admin_referer( 'wwm_draft' );
     if ( limited() || ! current_user_can( 'edit_pages' ) ) {
-        wp_die( 'Brak dostępu.' );
+        wp_die( esc_html( label( 'Brak dostępu.', 'Access denied.' ) ) );
     }
     $html = wp_unslash( $_POST['fragment'] ?? '' );
     if ( ! is_string( $html ) || strlen( $html ) > 1048576 || strpos( $html, '<!--' ) !== false ) {
-        wp_die( 'Użyj fragmentu HTML do 1 MB bez komentarzy.' );
+        wp_die( esc_html( label( 'Użyj fragmentu HTML do 1 MB bez komentarzy.', 'Use an HTML fragment up to 1 MB without comments.' ) ) );
     }
     $html = trim( wp_kses_post( $html ) );
     if ( '' === $html || strpos( $html, '<!--' ) !== false ) {
-        wp_die( 'Brak poprawnego fragmentu HTML.' );
+        wp_die( esc_html( label( 'Brak poprawnego fragmentu HTML.', 'No valid HTML fragment.' ) ) );
     }
     $id = wp_insert_post( wp_slash( [
         'post_type' => 'page',
