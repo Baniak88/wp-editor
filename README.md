@@ -1,6 +1,16 @@
-# WWM Content Editor 1.0.0-beta.1
+# WWM Content Editor 1.0.0-beta.2
 
 Wersja testowa dla WordPressa 6.5+ z edytorem blokowym i PHP 7.4+. Przetestuj na kopii witryny. Wgraj ZIP w menu Wtyczki → Dodaj wtyczkę i aktywuj.
+
+## Edytor wizualny w wersji beta 2
+
+Kliknij widżet na podglądzie lub wybierz go w drzewie po prawej. Po lewej przełączaj zakładki Treść i Styl. Podwójne kliknięcie tekstu na stronie zaznacza zawartość pola w panelu. Drzewo pokazuje elementy rozpoznane przez WWM oraz ich sekcje, kolumny i kontenery. Służy do nawigacji. Przenoszenie i duplikowanie bloków jest dostępne w Gutenbergu.
+
+- Wybierz urządzenie lub podaj szerokość od 320 do 2560 px. Szerszy podgląd jest skalowany do dostępnego miejsca. Na telefonie otwórz strukturę ikoną warstw.
+- Przeciągnij wewnętrzną krawędź panelu na dużym ekranie. Dwuklik przywróci domyślną szerokość. Szerokość zapamiętuje przeglądarka.
+- Ctrl+K otwiera wyszukiwarkę poleceń i elementów, Ctrl+F wyszukuje w strukturze, P włącza podgląd bez paneli. Escape zamyka widok. Na Macu użyj Cmd.
+- Ctrl+Z cofa, Ctrl+Shift+Z ponawia, Ctrl+S otwiera potwierdzenie zapisu w WWM. Podczas pisania w polu tekstowym cofanie działa na jego zawartości.
+- Ikona W lub własne logo prowadzi do listy dokumentów. Zachowano osobne tryby zapisu z wersji beta 1.
 
 ## Nowe funkcje w wersji 1.0 beta
 

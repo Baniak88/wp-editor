@@ -11,27 +11,68 @@
     let state = copy(c.live), selected, timer, ready = false, saving = false;
     let undo = [], redo = [], editing = null;
     const nodes = new Map();
+    const paths = {
+        back:'M14 5l-7 7 7 7', panel:'M3 4h18v16H3zM10 4v16', undo:'M9 5l-6 6 6 6M3 11h11a6 6 0 016 6v2',
+        redo:'M15 5l6 6-6 6m6-6H10a6 6 0 00-6 6v2', desktop:'M2 4h20v13H2zM12 17v4m-5 0h10',
+        tablet:'M5 2h14v20H5zM11 19h2', phone:'M7 2h10v20H7zM11 19h2',
+        layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+        eye:'M2 12Q12-3 22 12Q12 27 2 12ZM15 12a3 3 0 11-6 0 3 3 0 116 0',
+        search:'M17 10a7 7 0 11-14 0 7 7 0 1114 0m-2 5 6 6',close:'M5 5l14 14M5 19L19 5',
+        heading:'M5 4v16M19 4v16M5 12h14',button:'M2 6h20v12H2zM9 12h6',image:'M3 4h18v16H3zM3 17l5-5 4 4 4-5 5 6M8 8h1',
+        text:'M3 5h18M3 10h15M3 15h18M3 20h11', container:'M3 4h18v16H3zM3 9h18',
+        history:'M3 4v6h6M3 10a9 9 0 119 11 9 9 0 01-8-5M12 7v6l4 2', save:'M4 3h13l4 4v14H4zM8 3v6h8V3M8 21v-7h9v7',
+        chevron:'M9 6l6 6-6 6', style:'M4 6h6m4 0h6M4 12h11m4 0h1M4 18h2m4 0h10M10 4v4M15 10v4M6 16v4',
+        file:'M5 2h9l5 5v15H5zM13 2v6h6M9 12h6M9 16h6', expand:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'
+    };
+    const icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="'+(paths[name]||paths.text)+'"/></svg>';
+    const tool = (id, glyph, title, extra='') => '<button type="button" id="'+id+'" aria-label="'+title+'" title="'+title+'" '+extra+'>'+icon(glyph)+'</button>';
+    const structure = tr('Struktura','Structure'), contentLabel = tr('Treść','Content');
+    let tab = 'content', preview = false, width = 0;
+    const collapsed = new Set();
     root.innerHTML = `
-    <header><a class="leave">${tr('‹ Strony', "\u2039 Back")}</a><strong>WWM Studio</strong><span class="page-title"></span>
-    <div class="devices"><button data-view="100%" class="on">${tr('Komputer', "Desktop")}</button><button data-view="768px">Tablet</button><button data-view="390px">${tr('Telefon', "Mobile")}</button></div>
-    <button id="undo" title="${tr('Cofnij', "Undo")}">↶</button><button id="redo" title="${tr('Ponów', "Redo")}">↷</button>
-    <button id="save" class="primary" disabled>${tr('Zapisz w WWM', "Save in WWM")}</button>
-    <button id="native" disabled>${tr('Zapisz w Elementorze', "Save in Elementor")}</button></header>
-    <main><aside><input id="find" placeholder="${tr('Szukaj tekstu lub elementu', "Search text or elements")}" aria-label="${tr('Szukaj', "Search")}">
-    <div class="items"></div><section id="props"></section>
-    <details><summary>${tr('Historia i przywracanie', "History and recovery")}</summary><div id="history"></div>
-    <button id="revert">${tr('Wróć do ostatniego zapisu', "Revert to last save")}</button><button id="reset">${tr('Przywróć oryginał Elementora', "Restore original Elementor content")}</button></details>
-    </aside><div class="stage"><iframe sandbox="allow-same-origin" title="${tr('Podgląd strony', "Page preview")}" referrerpolicy="same-origin"></iframe></div></main>
-    <footer><span id="status" role="status">${tr('Wczytywanie strony…', "Loading\u2026")}</span><span id="counter"></span></footer>`;
+    <header>
+      <div class="branding"><a class="leave" title="${tr('Wróć do listy','Back to list')}" aria-label="${tr('Wróć do listy','Back to list')}">W</a>
+        <strong>WWM Studio</strong>${tool('inspector','panel',tr('Panel edycji','Inspector'))}</div>
+      <div class="actions">${tool('undo','undo',tr('Cofnij','Undo')+' · Ctrl+Z')}${tool('redo','redo',tr('Ponów','Redo')+' · Ctrl+Shift+Z')}${tool('versions','history',tr('Historia','History'))}</div>
+      <div class="devices">
+        ${tool('desktop','desktop',tr('Komputer','Desktop'),'class="on" data-view="0"')}
+        ${tool('tablet','tablet','Tablet','data-view="768"')}
+        ${tool('phone','phone',tr('Telefon','Mobile'),'data-view="390"')}
+        <label class="measure"><input type="number" min="320" max="2560" aria-label="${tr('Szerokość podglądu','Preview width')}">px</label>
+        ${tool('fit','expand',tr('Dopasuj szerokość','Fit width'))}
+      </div>
+      <div class="views">${tool('commands','search',tr('Polecenia','Commands')+' · Ctrl+K')}${tool('preview','eye',tr('Podgląd','Preview')+' · P')}${tool('tree','layers',structure+' · Ctrl+F')}</div>
+      <div class="saves"><button id="save" disabled>${icon('save')}${tr('Zapisz w WWM','Save in WWM')}</button>
+        <button id="native" disabled>${tr('Zapisz w Elementorze','Save in Elementor')}</button></div>
+    </header>
+    <main>
+      <aside class="inspector">
+        <div class="selection"><span id="typeIcon"></span><b id="kind"></b>${tool('clear','close',tr('Ukryj panel','Hide inspector'))}</div>
+        <div class="identifier"></div>
+        <div class="tabs"><button data-tab="content">${icon('text')}${contentLabel}</button><button data-tab="style">${icon('style')}${tr('Styl','Style')}</button></div>
+        <div class="controls"><section id="props"></section></div>
+        <div class="info"></div>
+      </aside>
+      <div class="stage"><div class="sheet"><iframe sandbox="allow-same-origin" title="${tr('Podgląd strony','Page preview')}" referrerpolicy="same-origin"></iframe></div></div>
+      <aside class="outline">
+        <div class="selection">${icon('layers')}<b>${structure}</b>${tool('closeTree','close',tr('Ukryj strukturę','Hide structure'))}</div>
+        <label class="search">${icon('search')}<input id="find" type="search" placeholder="${tr('Szukaj elementu','Find element')}" aria-label="${tr('Szukaj','Search')}"><kbd>⌘ F</kbd></label>
+        <div class="items"></div>
+        <details id="log"><summary>${icon('history')}${tr('Historia i przywracanie','History and recovery')}</summary><div id="history"></div>
+        <button id="revert">${tr('Wróć do ostatniego zapisu','Revert to last save')}</button><button id="reset">${tr('Przywróć oryginał Elementora','Restore Elementor content')}</button></details>
+      </aside>
+    </main>
+    <footer><span class="page-title"></span><span id="status" role="status">${tr('Wczytywanie strony…','Loading…')}</span><span id="counter"></span></footer>`;
     if (c.brand) $('header strong').textContent = c.brand;
     if (c.logo) {
         const logo = document.createElement('img');
-        logo.src = c.logo; logo.alt = ''; logo.style.cssText = 'width:auto;max-height:28px;max-width:86px';
-        $('header strong').prepend(logo);
+        logo.src = c.logo; logo.alt = '';
+        $('.leave').replaceChildren(logo);
     }
     if (c.client) {
-        $('aside > details').hidden = true;
+        $('#log').hidden = $('#versions').hidden = $('.tabs').hidden = true;
     }
+    $('.search kbd').textContent = /Mac/.test(navigator.platform) ? '⌘ F' : 'Ctrl F';
     $('#native').hidden = !c.native;
     $('.leave').href = c.back;
     $('.page-title').textContent = c.title;
@@ -127,19 +168,256 @@
         n.box.classList.toggle('wwm-focus', selected === id);
     }
     function list() {
-        const area = $('.items');
+        const area = $('.items'), previous = area.scrollTop;
         area.replaceChildren();
-        const query = $('#find').value.toLowerCase();
+        const query = $('#find').value.toLowerCase().trim();
+        const groups = new Map();
+        const group = (key,parent,title,glyph) => {
+            if (groups.has(key)) return groups.get(key);
+            const btn = el('button',parent);
+            btn.className='branch';
+            btn.innerHTML=icon('chevron')+icon(glyph);
+            el('span',btn,title);
+            const children = el('div',parent);
+            children.className='children';
+            const toggle = hide => {
+                children.hidden = hide;
+                btn.setAttribute('aria-expanded',String(!hide));
+            };
+            toggle(collapsed.has(key) && !query);
+            btn.onclick=()=>{
+                toggle(!children.hidden);
+                if (children.hidden) collapsed.add(key); else collapsed.delete(key);
+            };
+            groups.set(key,children);
+            return children;
+        };
+        let hits=0;
         nodes.forEach((n,id) => {
             const text = (state[id]?.after || n.field.texts).join(' ') || (state[id]?.alt ?? n.alt);
-            const label = names[n.field.type] + ' · ' + (text || id);
-            if (!(label + id).toLowerCase().includes(query)) return;
-            const btn = el('button', area, (state[id] ? '● ' : '') + label);
-            btn.classList.toggle('on', selected === id);
-            btn.onclick = () => select(id, true);
+            const type = names[n.field.type];
+            if (query && !(type+' '+text+' #'+id+' '+n.box.className+' '+n.parents.map(p=>p.label).join(' ')).toLowerCase().includes(query)) return;
+            hits++;
+            let parent=group('page',area,c.title,'file');
+            n.parents.forEach(p=>parent=group(p.key,parent,p.label,'container'));
+            const btn=el('button',parent);
+            btn.className='leaf';
+            btn.dataset.id=id;
+            btn.innerHTML=icon(n.field.type);
+            const label=el('span',btn);
+            el('b',label,type);
+            el('small',label,text || '#'+id);
+            btn.title=type+' · '+(text || id);
+            if (state[id]) el('i',btn);
+            btn.classList.toggle('on',selected===id);
+            btn.setAttribute('aria-current',String(selected===id));
+            btn.onclick=()=>select(id,true);
+            btn.onmouseenter=()=>n.box.classList.add('wwm-hover');
+            btn.onmouseleave=()=>n.box.classList.remove('wwm-hover');
         });
-        if (!area.childElementCount) el('small', area, tr('Brak pasujących elementów.', "No matching elements."));
+        if (!hits) el('small',area,tr('Brak pasujących elementów.','No matching elements.'));
+        area.scrollTop=previous;
     }
+    const smallScreen=()=>innerWidth<=850;
+    for(const [panelName,edge,min,max] of [['inspector','left',250,400],['outline','right',225,360]]){
+        const grip=el('div',$('.'+panelName));
+        grip.className='resize';
+        grip.role='separator';
+        grip.tabIndex=0;
+        grip.setAttribute('aria-label',edge==='left'?tr('Szerokość ustawień','Settings width'):tr('Szerokość struktury','Structure width'));
+        grip.setAttribute('aria-orientation','vertical');
+        grip.setAttribute('aria-valuemin',min);
+        grip.setAttribute('aria-valuemax',max);
+        const property='--'+edge;
+        const storage='wwm.panel.'+edge;
+        const setWidth=val=>{
+            const size=Math.min(max,Math.max(min,Math.round(val)));
+            root.style.setProperty(property,size+'px');
+            grip.setAttribute('aria-valuenow',size);
+        };
+        const remember=()=>{try{localStorage.setItem(storage,grip.parentElement.offsetWidth);}catch(_){}};
+        try{const saved=Number(localStorage.getItem(storage));if(saved)setWidth(saved);}catch(_){}
+        grip.onpointerdown=e=>{
+            grip.setPointerCapture(e.pointerId);
+            root.classList.add('resizing');
+        };
+        grip.onpointermove=e=>{
+            if(grip.hasPointerCapture(e.pointerId))setWidth(edge==='left'?e.clientX:innerWidth-e.clientX);
+        };
+        grip.onlostpointercapture=()=>{root.classList.remove('resizing');remember();};
+        grip.ondblclick=()=>{
+            root.style.removeProperty(property);
+            try{localStorage.removeItem(storage);}catch(_){}
+        };
+        grip.onkeydown=e=>{
+            if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+            e.preventDefault();
+            setWidth(grip.parentElement.offsetWidth+(e.key==='ArrowRight'?10:-10)*(edge==='left'?1:-1));
+            remember();
+        };
+    }
+    function setTab(value) {
+        tab=c.client?'content':value;
+        root.dataset.tab=tab;
+        root.querySelectorAll('.tabs button').forEach(btn=>{
+            btn.classList.toggle('on',btn.dataset.tab===tab);
+            btn.setAttribute('aria-pressed',String(btn.dataset.tab===tab));
+        });
+        $('.controls').scrollTop=0;
+    }
+    root.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+    function panel(side,open) {
+        if(side==='left') root.classList.toggle('no-left',!open);
+        else {
+            root.classList.toggle('no-right',!open);
+            root.classList.toggle('drawer',open && innerWidth<=1050);
+        }
+        if(innerWidth<=1050 && open) root.classList.toggle('drawer',side==='right');
+        $('#tree').setAttribute('aria-pressed',String(getComputedStyle($('.outline')).display!=='none'));
+        $('#inspector').setAttribute('aria-pressed',String(getComputedStyle($('.inspector')).display!=='none'));
+    }
+    function showTree(search=false) {
+        if(preview) togglePreview();
+        panel('right',true);
+        if(search) { $('#find').focus(); $('#find').select(); }
+    }
+    $('#inspector').onclick=()=>{ if(preview)togglePreview(); panel('left',!$('.inspector').offsetWidth); };
+    $('#clear').onclick=()=>panel('left',false);
+    $('#tree').onclick=()=>$('.outline').offsetWidth ? panel('right',false) : showTree();
+    $('#closeTree').onclick=()=>panel('right',false);
+    $('#versions').onclick=()=>{
+        if($('#log').open && $('.outline').offsetWidth){ $('#log').open=false; return; }
+        showTree();
+        $('#log').open=true;
+        $('#log').scrollIntoView({block:'nearest'});
+    };
+    function togglePreview(){
+        preview=!preview;
+        root.classList.toggle('preview',preview);
+        $('#preview').classList.toggle('on',preview);
+        $('#preview').setAttribute('aria-pressed',String(preview));
+        frame.contentDocument?.documentElement.classList.toggle('wwm-clean',preview);
+    }
+    $('#preview').onclick=togglePreview;
+    function sizeCanvas() {
+        const area=$('.stage'), space=area.clientWidth, height=area.clientHeight;
+        if(!space || !height) return;
+        const w=width || Math.max(1024,space), scale=Math.min(1,space/w);
+        const sheet=$('.sheet');
+        sheet.style.width=w*scale+'px';
+        frame.style.width=w+'px';
+        frame.style.height=Math.floor(height/scale)+'px';
+        frame.style.transform='scale('+scale+')';
+        if(document.activeElement!==$('.measure input')) $('.measure input').value=w;
+        $('.measure').title=Math.round(scale*100)+'%';
+    }
+    function viewport(w){
+        width=w;
+        root.querySelectorAll('[data-view]').forEach(b=>{
+            b.classList.toggle('on',Number(b.dataset.view)===width);
+            b.setAttribute('aria-pressed',String(Number(b.dataset.view)===width));
+        });
+        sizeCanvas();
+    }
+    $('.measure input').onchange=e=>{
+        const value=Math.max(320,Math.min(2560,Math.round(+e.target.value)));
+        e.target.value=value;
+        viewport(value);
+    };
+    $('.measure input').onkeydown=e=>{if(e.key==='Enter')e.target.blur();};
+    $('#fit').onclick=()=>viewport(0);
+    root.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>viewport(+b.dataset.view));
+    new ResizeObserver(sizeCanvas).observe($('.stage'));
+    viewport(smallScreen()?390:0);
+    setTab('content');
+    const dialog = el('dialog',root);
+    dialog.setAttribute('aria-label',tr('Szybkie polecenia','Quick commands'));
+    const query = el('input',dialog);
+    query.type='search';
+    query.placeholder=tr('Znajdź polecenie lub element…','Find a command or element…');
+    query.setAttribute('aria-label',query.placeholder);
+    const results=el('div',dialog);
+    let active=0;
+    function mark(){
+        const buttons=results.querySelectorAll('button');
+        buttons.forEach((b,i)=>b.classList.toggle('on',i===active));
+        buttons[active]?.scrollIntoView({block:'nearest'});
+    }
+    function commands(){
+        const rows=[
+            ['preview', 'P'],['tree','Ctrl F'],['inspector',''],['desktop',''],['tablet',''],['phone',''],['fit',''],
+            ['versions',''],['undo','Ctrl Z'],['redo','Ctrl ⇧ Z'],['save','Ctrl S'],['native','']
+        ];
+        results.replaceChildren();
+        const needle=query.value.trim().toLowerCase();
+        const add=(label,hint,fn)=>{
+            if(!label.toLowerCase().includes(needle))return;
+            const button=el('button',results);
+            el('span',button,label);
+            if(hint)el('kbd',button,hint);
+            button.onclick=()=>{dialog.close();fn();};
+        };
+        rows.forEach(([id,key])=>{
+            const btn=$('#'+id);
+            if(!btn.hidden && !btn.disabled)add((btn.getAttribute('aria-label') || btn.textContent).split(' · ')[0],key,()=>btn.click());
+        });
+        nodes.forEach((n,id)=>{
+            const text=(state[id]?.after||n.field.texts).join(' ')||state[id]?.alt||n.alt||'';
+            add(names[n.field.type]+' · '+text+' #'+id,'',()=>{
+                if(preview)togglePreview();
+                $('#find').value='';
+                select(id,true);
+            });
+        });
+        if(!results.childElementCount)el('small',results,tr('Brak wyników','No results'));
+        active=0;
+        mark();
+    }
+    function palette(){
+        if(dialog.open){dialog.close();return;}
+        query.value='';
+        dialog.showModal();
+        commands();
+        query.focus();
+    }
+    $('#commands').onclick=palette;
+    query.oninput=commands;
+    dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+    query.onkeydown=e=>{
+        const count=results.children.length;
+        if(e.key==='Enter'){e.preventDefault();results.children[active]?.click();}
+        if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+            e.preventDefault();
+            active=(active+(e.key==='ArrowDown'?1:-1)+count)%count;
+            mark();
+        }
+    };
+    const floating = matchMedia('(max-width:1050px)');
+    floating.addEventListener('change',()=>{
+        root.classList.remove('drawer','no-right');
+        $('#tree').setAttribute('aria-pressed',String(!floating.matches));
+    });
+    $('#tree').setAttribute('aria-pressed',String(!floating.matches));
+    $('#inspector').setAttribute('aria-pressed','true');
+    $('#find').addEventListener('keydown',event=>{
+        if(event.key==='Enter') $('.items .leaf')?.click();
+    });
+    function shortcuts(event){
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase()==='k') { event.preventDefault();palette();return; }
+        if (dialog.open) return;
+        if(event.defaultPrevented || event.target.closest?.('input,textarea,select,[contenteditable=true]') && event.key!=='Escape') return;
+        const k=event.key.toLowerCase();
+        if(k==='escape'){
+            if(preview) togglePreview();
+            else if($('#find').value){$('#find').value='';list();}
+            else if($('#log').open) $('#log').open=false;
+            else if(root.classList.contains('drawer')) panel('right',false);
+            event.target.blur?.();
+        }
+        if((event.ctrlKey||event.metaKey) && k==='f'){event.preventDefault();showTree(true);}
+        if(k==='p' && !event.ctrlKey && !event.metaKey && !event.altKey){event.preventDefault();togglePreview();}
+    }
+    window.addEventListener('keydown',shortcuts);
     function change(fn, control) {
         if (saving) return;
         checkpoint(control);
@@ -148,6 +426,7 @@
         fn(row);
         if (serial(row.after) === serial(field.texts) && Object.keys(row).length === 3) delete state[selected];
         paint(selected);
+        $('.identifier').classList.toggle('changed',!!state[selected]);
         list();
         invalidate();
     }
@@ -158,6 +437,20 @@
         if (kind === 'checkbox') field.checked = value;
         else field.value = value;
         field.oninput = () => change(row => callback(row, kind === 'checkbox' ? field.checked : field.value), field);
+        if (kind==='color') {
+            label.className='colour';
+            const hex=el('input',label);
+            hex.type='text';hex.maxLength=7;hex.value=value;
+            hex.setAttribute('aria-label',name+' HEX');
+            hex.oninput=()=>{
+                const v=hex.value.startsWith('#')?hex.value:'#'+hex.value;
+                if(/^#[0-9a-f]{6}$/i.test(v)){field.value=v;change(r=>callback(r,v),hex);}
+            };
+            hex.onblur=()=>{hex.value=field.value;editing=null;};
+            field.addEventListener('input',()=>hex.value=field.value);
+        }
+        if (kind==='number') label.className='numeric';
+        if (kind==='checkbox') label.className='check';
         field.onblur = () => editing = null;
         return field;
     }
@@ -167,16 +460,23 @@
         const n = nodes.get(selected);
         if (!n) return;
         const row = state[selected] || {};
-        el('h2', panel, names[n.field.type]);
+        $('#kind').textContent=names[n.field.type];
+        $('#typeIcon').innerHTML=icon(n.field.type);
+        $('.identifier').textContent='#'+selected;
+        $('.identifier').classList.toggle('changed',!!row.after);
+        $('.page-title').textContent=c.title+'  /  '+names[n.field.type];
+        setTab(tab);
+        const content=el('div',panel);
+        content.className='fields';
         n.field.texts.forEach((v,i) => {
-            input(panel, n.texts.length > 1 ? tr('Fragment ', "Part ") + (i+1) : tr('Treść', "Content"), row.after?.[i] ?? v,
+            input(content, n.texts.length > 1 ? tr('Fragment ', "Part ") + (i+1) : tr('Treść', "Content"), row.after?.[i] ?? v,
                 (r,val) => r.after[i] = val, 'textarea');
         });
         if (n.img) {
-            const picture = el('img', panel);
+            const picture = el('img', content);
             picture.src = row.src || n.src;
             picture.alt = '';
-            const btn = el('button', panel, tr('Wybierz z biblioteki mediów', "Choose from media library"));
+            const btn = el('button', content, tr('Wybierz z biblioteki mediów', "Choose from media library"));
             btn.disabled = !window.wp?.media;
             btn.onclick = () => {
                 const library = wp.media({title:tr('Wybierz zdjęcie', "Select image"), library:{type:'image'}, multiple:false});
@@ -187,18 +487,25 @@
                 });
                 library.open();
             };
-            input(panel, tr('Tekst alternatywny', "Alternative text"), row.alt ?? n.alt, (r,v) => r.alt = v);
+            input(content, tr('Tekst alternatywny', "Alternative text"), row.alt ?? n.alt, (r,v) => r.alt = v);
         }
         if (n.link && !c.client) {
-            const url = input(panel, tr('Adres linku', "Link URL"), row.href ?? n.href, (r,v) => {
+            const url = input(content, tr('Adres linku', "Link URL"), row.href ?? n.href, (r,v) => {
                 r.href = v;
                 r.blank ??= n.blank;
             });
-            input(panel, tr('Otwórz w nowej karcie', "Open in a new tab"), row.href === undefined ? n.blank : row.blank,
+            input(content, tr('Otwórz w nowej karcie', "Open in a new tab"), row.href === undefined ? n.blank : row.blank,
                 (r,v) => { r.href = url.value; r.blank = v; }, 'checkbox');
         }
+        if(n.field.texts.length) {
+            const original=el('details',content);
+            el('summary',original,tr('Oryginalna treść','Original text'));
+            el('p',original,n.field.texts.join(' '));
+        }
+        const styles=el('div',panel);
+        styles.className='styles';
         if (!c.client && ['heading','text-editor','button'].includes(n.field.type)) {
-            const options = el('details',panel);
+            const options = el('details',styles); options.open=true;
             el('summary', options, tr('Wygląd tekstu', "Typography"));
             el('small', options, tr('Puste pola zachowują rozmiar z Elementora.', "Leave fields blank to retain Elementor sizes."));
             const update = (r,prop,v) => {
@@ -207,7 +514,7 @@
                 else delete r.style[prop];
                 if (!Object.keys(r.style).length) delete r.style;
             };
-            input(options, tr('Kolor tekstu', "Text colour"), row.style?.color || '#222222', (r,v) => update(r,'color',v), 'color');
+            input(options, tr('Kolor tekstu', "Text colour"), row.style?.color || n.colour || '#222222', (r,v) => update(r,'color',v), 'color');
             for (const [prop,label] of [['size',tr('Rozmiar (px)', "Size (px)")],['mobile',tr('Telefon do 767 px (px)', "Mobile up to 767 px (px)")]]) {
                 const f = input(options,label,row.style?.[prop] ?? '', (r,v) => update(r,prop,v), 'number');
                 f.min = 8; f.max = 160; f.placeholder = tr('Domyślny', "Default");
@@ -215,7 +522,7 @@
             el('button',options,tr('Przywróć wygląd', "Reset typography")).onclick = () => { change(r => { delete r.style; }); props(); };
         }
         if (c.client) return;
-        const layout = el('details',panel);
+        const layout = el('details',styles); layout.open=!styles.querySelector('details:not(:last-child)');
         el('summary',layout,tr('Odstępy, tło i CSS', "Spacing, background and CSS"));
         el('small',layout,tr('Tylko zapis w WWM. Zostaw puste pola, aby zachować ustawienia motywu.', "Save in WWM only. Leave blank to retain theme settings."));
         const updateLayout = (r,prop,v) => {
@@ -243,13 +550,17 @@
         const previous = selected;
         if (!scroll) $('#find').value = '';
         selected = id;
+        panel('left',true);
+        collapsed.delete('page');
+        nodes.get(id).parents.forEach(p=>collapsed.delete(p.key));
+        nodes.forEach(n=>n.box.classList.remove('wwm-hover'));
         editing = null;
         paint(previous);
         paint(id);
-        if (scroll) nodes.get(id).box.scrollIntoView({block:'center',behavior:'smooth'});
+        if (scroll) requestAnimationFrame(()=>nodes.get(id)?.box.scrollIntoView({block:'center',behavior:'smooth'}));
         list();
         props();
-        if (innerWidth <= 760) $('#props').scrollIntoView({block:'nearest'});
+        if (!scroll) $('.leaf.on')?.scrollIntoView({block:'nearest'});
     }
     function refresh() {
         editing = null;
@@ -275,7 +586,7 @@
         el('small', $('#history'), tr('Kopia z ', "Backup from ") + c.restore);
     }
     for (const [provider,fields] of Object.entries(c.seo || {})) {
-        const item = el('details',$('aside'));
+        const item = el('details',$('.info'));
         el('summary',item,provider);
         el('strong',item,fields.title || c.title);
         el('p',item,fields.description || tr('Brak zapisanego opisu.', "No saved description."));
@@ -284,20 +595,29 @@
         el('button', $('#history'), tr('Wczytaj stan sprzed ', "Load version before ") + version.time).onclick = () => restore(version.changes);
     });
     if (!c.history.length && !c.restore) el('small', $('#history'), tr('Brak wcześniejszych wersji.', "No previous versions."));
-    root.querySelectorAll('[data-view]').forEach(btn => btn.onclick = () => {
-        $('.devices .on').classList.remove('on');
-        btn.classList.add('on');
-        frame.style.maxWidth = btn.dataset.view;
-    });
     frame.onload = () => {
         const doc = frame.contentDocument;
         if (!doc?.body) return say(tr('Podgląd zablokowany. Sprawdź domenę i ustawienia osadzania strony.', "Preview blocked. Check the domain and embedding settings."));
         const style = el('style',doc.head);
-        style.textContent = '.wwm-edit{cursor:pointer!important}.wwm-edit:hover{outline:2px dashed #7350ef!important}.wwm-focus{outline:2px solid #6440ed!important;outline-offset:3px}.elementor-invisible{visibility:visible!important}';
+        style.textContent = `
+            html:not(.wwm-clean) .wwm-edit{cursor:pointer!important}
+            html:not(.wwm-clean) .wwm-edit:hover,html:not(.wwm-clean) .wwm-hover{outline:2px dashed #3299ff!important}
+            html:not(.wwm-clean) .wwm-focus{outline:2px solid #3299ff!important;outline-offset:3px}
+            .elementor-invisible{visibility:visible!important}
+        `;
+        doc.documentElement.classList.toggle('wwm-clean',preview);
+        doc.addEventListener('keydown',shortcuts);
+        doc.addEventListener('keydown',edits);
         const wrappers = doc.querySelectorAll('[data-elementor-id="' + c.id + '"]');
         if (wrappers.length !== 1) return say(tr('Nie znaleziono jednoznacznego dokumentu Elementora. Sprawdź podgląd i pamięć podręczną.', "Cannot identify the Elementor document. Check the preview and cache."));
         const page = wrappers[0];
         nodes.clear();
+        const groups=new Map();
+        const types={'section':tr('Sekcja','Section'),'container':tr('Kontener','Container'),'column':tr('Kolumna','Column')};
+        page.querySelectorAll('[data-element_type]').forEach(box=>{
+            const type=box.dataset.element_type;
+            if(Object.hasOwn(types,type)) groups.set(box,{key:box,label:types[type]});
+        });
         Object.entries(c.fields).forEach(([id,field]) => {
             const boxes = page.querySelectorAll('div[data-id="'+id+'"].elementor-widget-'+field.type);
             if (boxes.length !== 1) return;
@@ -312,12 +632,26 @@
             const link = anchors.length === 1 && !box.querySelector('[data-elementor-open-lightbox="yes"]') ? anchors[0] : null;
             const img = field.type === 'image' ? box.querySelector('img') : null;
             if (field.type === 'image' && (!img || box.querySelector('picture') || box.querySelectorAll('img').length !== 1)) return;
-            nodes.set(id, {box,field,texts,style:el("style",doc.head),link,href:link?.getAttribute('href'),blank:link?.target === '_blank',
+            const parents=[];
+            for(let parent=box.parentElement; parent && parent!==page; parent=parent.parentElement) {
+                if(groups.has(parent)) parents.unshift(groups.get(parent));
+            }
+            const sample=box.querySelector('.elementor-heading-title,.elementor-button-text,p') || box;
+            const rgb=doc.defaultView.getComputedStyle(sample).color.match(/^rgb\((\d+), (\d+), (\d+)\)$/);
+            const colour=rgb? '#' + rgb.slice(1).map(v=>Number(v).toString(16).padStart(2,'0')).join('') : '';
+            nodes.set(id, {colour,parents,box,field,texts,style:el("style",doc.head),link,href:link?.getAttribute('href'),blank:link?.target === '_blank',
                 img,alt:img?.alt,src:img?.src,srcset:img?.getAttribute('srcset')});
             box.classList.add('wwm-edit');
         });
+        doc.addEventListener('dblclick',event=>{
+            if(preview || !event.target.closest('.wwm-edit'))return;
+            setTab('content');
+            const field=$('.fields textarea') || $('.fields input[type=text]');
+            if(field){field.focus();field.select();}
+        });
         doc.addEventListener('click', event => {
             event.preventDefault();
+            if (preview) return;
             const box = event.target.closest('.wwm-edit');
             if (box && nodes.has(box.dataset.id)) select(box.dataset.id,false);
         },true);
@@ -325,6 +659,9 @@
             const cached = sessionStorage.getItem(key) || (c.draft && serial(c.draft));
             if (cached && confirm(tr('Odzyskać niezapisane zmiany?', "Recover unsaved changes?"))) state = JSON.parse(cached);
         } catch (_) {}
+        const ordered=[...nodes].sort((a,b)=>a[1].box.compareDocumentPosition(b[1].box)&4?-1:1);
+        nodes.clear();
+        ordered.forEach(([id,n])=>nodes.set(id,n));
         selected = nodes.keys().next().value;
         ready = true;
         refresh();
@@ -340,15 +677,16 @@
         if (!nodes.size) say(tr('Brak rozpoznanych widżetów. Sprawdź, czy strona używa treści statycznej.', "No recognised widgets. Check whether the content is static."));
     };
     frame.src = c.preview;
-    window.addEventListener('keydown',event => {
-        if (!(event.ctrlKey || event.metaKey) || saving || !ready) return;
+    function edits(event) {
+        if (dialog.open || !(event.ctrlKey || event.metaKey) || saving || !ready) return;
         const k = event.key.toLowerCase();
         if (k === 's') { event.preventDefault(); $('#save').click(); }
         if (k === 'z' && !event.target.matches('textarea,input')) {
             event.preventDefault();
             $(event.shiftKey ? '#redo' : '#undo').click();
         }
-    });
+    }
+    window.addEventListener('keydown',edits);
     window.addEventListener('beforeunload', event => {
         if (dirty()) { event.preventDefault(); event.returnValue = ''; }
     });

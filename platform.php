@@ -68,7 +68,7 @@ function dashboard() {
             $links['customize.php'] = label( 'Nagłówek i stopka w motywie', 'Theme header and footer' );
         }
     }
-    echo '<div class="wrap"><h1>' . esc_html( brand() ) . '</h1><p>' . esc_html( label( 'Na liście wybierz „WWM · Edytuj wizualnie” przy dokumencie Elementora. W edytorze blokowym otwórz panel WWM.', 'Choose WWM visual editing next to an Elementor document or open the WWM sidebar in the block editor.' ) ) . '</p>';
+    echo '<div class="wrap wwm-home"><h1><span>W</span> ' . esc_html( brand() ) . '</h1><p>' . esc_html( label( 'Na liście wybierz „WWM · Edytuj wizualnie” przy dokumencie Elementora. W edytorze blokowym otwórz panel WWM.', 'Choose WWM visual editing next to an Elementor document or open the WWM sidebar in the block editor.' ) ) . '</p>';
     foreach ( $links as $path => $name ) echo '<a style="margin:0 6px 8px 0" class="button button-primary" href="' . esc_url( admin_url( $path ) ) . '">' . esc_html( $name ) . '</a>';
     if ( ! $admin ) { echo '</div>'; return; }
     $seo = array_filter( [ defined( 'WPSEO_VERSION' ) ? 'Yoast SEO' : '', defined( 'RANK_MATH_VERSION' ) ? 'Rank Math' : '' ] );

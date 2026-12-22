@@ -2,23 +2,23 @@
 <html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WWM Studio | Edytor HTML</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#eff1f6;color:#1a2236;font:14px system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#15171c;color:#eef0f4;font:13px system-ui,sans-serif}
 header,nav,.tools,footer,.bar{display:flex;gap:12px;align-items:center}
-header{padding:15px 22px;background:white;border-bottom:1px solid #dee2eb}
+header{padding:15px 22px;background:#1b1e24;border-bottom:1px solid #111318}
 .logo{font-size:18px;font-weight:750;letter-spacing:-.6px}
-.logo b{background:#5836da;padding:7px;color:white;border-radius:9px;margin-right:8px}
-button,input,a{font:inherit;color:inherit}button,a{cursor:pointer;border:1px solid #dde1ec;background:white;padding:9px 13px;border-radius:8px;font-weight:550;text-decoration:none}
-button:hover,a:hover{border-color:#765cea}.primary,.active{background:#5836da;border-color:#5836da;color:white}
-input[name=title]{width:32%;padding:8px;border:1px solid #dde1ec;border-radius:7px}
+.logo b{background:#ffda61;padding:9px;color:#191b20;border-radius:4px;margin-right:8px}
+button,input,a{font:inherit;color:inherit}button,a{cursor:pointer;border:1px solid #3b404b;background:#282d35;padding:9px 13px;border-radius:8px;font-weight:550;text-decoration:none}
+button:hover,a:hover{border-color:#ffda61}.primary,.active{background:#ffda61;border-color:#ffda61;color:#16191d}
+input[name=title]{width:32%;padding:8px;border:1px solid #414651;background:#14171c;border-radius:5px}
 main{display:grid;grid-template-columns:minmax(330px,34%) 1fr;min-height:calc(100vh - 70px)}
-aside{background:#151927;color:#ebefff;display:flex;flex-direction:column;padding:22px;gap:16px}
-.bar{justify-content:space-between}aside button{color:white;background:#272e42;border-color:#414966;font-size:13px}
-textarea{flex:1;min-height:280px;border:0;resize:none;font:14px/1.7 monospace;color:#bde9df;background:#10141f;padding:14px;border-radius:9px;tab-size:2}
-textarea:focus{outline:2px solid #9477ff}small{font-size:12px;line-height:1.6;color:#aeb8d1}
-section{min-width:0;padding:18px 4%;display:flex;flex-direction:column}nav{justify-content:space-between;margin-bottom:18px;flex-wrap:wrap}
+aside{background:#23262d;color:#ebefff;display:flex;flex-direction:column;padding:22px;gap:16px}
+.bar{justify-content:space-between}aside button{color:white;background:#30343d;border-color:#414966;font-size:13px}
+textarea{flex:1;min-height:280px;border:0;resize:none;font:14px/1.7 monospace;color:#bde9df;background:#16191e;padding:14px;border-radius:9px;tab-size:2}
+textarea:focus{outline:2px solid #ffda61}small{font-size:12px;line-height:1.6;color:#aeb8d1}
+section{min-width:0;padding:14px 18px;display:flex;flex-direction:column}nav{justify-content:space-between;margin-bottom:18px;flex-wrap:wrap}
 nav strong:before{content:"";display:inline-block;width:8px;height:8px;background:#17ae7d;border-radius:50%;margin-right:8px}
-.tools{gap:4px}iframe{border:0;background:white;box-shadow:0 6px 25px #24305810;width:100%;margin:auto;border-radius:10px;flex:1;min-height:480px}
-footer{justify-content:space-between;color:#68708a;font-size:12px;margin-top:14px}
+.tools{gap:4px}iframe{border:0;background:white;box-shadow:0 6px 25px #24305810;width:100%;margin:auto;border-radius:2px;flex:1;min-height:480px}
+footer{justify-content:space-between;color:#c5cad3;font-size:12px;margin-top:14px}
 @media(max-width:780px){main{display:flex;flex-direction:column}header{padding:12px;flex-wrap:wrap;gap:8px}.logo{margin-right:auto}input[name=title]{width:100%;order:4}aside{padding:14px}textarea{min-height:180px;height:180px;flex:none}section{padding:14px}button,a{padding:8px;font-size:13px}}
 </style>
 <form method="post" action="#">
@@ -61,6 +61,19 @@ function render(){
 }
 new ResizeObserver(()=>$('#size').textContent=frame.clientWidth+' px').observe(frame);
 code.oninput=render;
+code.addEventListener('keydown',event=>{
+ if(event.key==='Tab'&&!event.shiftKey&&!event.ctrlKey&&!event.altKey){
+  event.preventDefault();
+  code.setRangeText('  ',code.selectionStart,code.selectionEnd,'end');
+  render();
+ }
+});
+document.addEventListener('keydown',event=>{
+ if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'){
+  event.preventDefault();
+  form.requestSubmit();
+ }
+});
 $('#clear').onclick=()=>{code.value='';render();code.focus()};
 $('#undo').onclick=()=>{code.value=code.defaultValue;render()};
 $('#openFile').onclick=()=>file.click();

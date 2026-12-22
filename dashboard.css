@@ -1,0 +1,14 @@
+.wrap.wwm-home{max-width:960px;margin:22px 22px 20px 0;background:#23262d;color:#e9ecf3;padding:clamp(16px,3vw,36px);border-radius:8px}
+.wrap.wwm-home h1,.wrap.wwm-home h2{color:white;font-weight:600}
+.wrap.wwm-home h1{display:flex;align-items:center;gap:13px;padding:0;font-size:23px}
+.wrap.wwm-home h1 span{background:#ffda61;color:#191b20;font:bold 20px/42px Arial;text-align:center;width:42px;border-radius:5px}
+.wrap.wwm-home h2{margin:30px 0 12px;border-top:1px solid #424752;padding-top:22px;font-size:16px}
+.wrap.wwm-home p{font-size:14px;color:#c7ccd5}
+.wrap.wwm-home .button-primary{background:#343943;color:#f5f6fa;border:1px solid #494e58;font-weight:500}
+.wrap.wwm-home .button-primary:hover,.wrap.wwm-home .submit .button{background:#ffda61;border-color:#ffda61;color:#13151b}
+.wrap.wwm-home input:not([type=submit]),.wrap.wwm-home select{max-width:100%;background-color:#15171b;color:#f7f8fc;border-color:#464c58}
+.wrap.wwm-home table.widefat{max-width:none!important;border:1px solid #393f49;background:#1f2229}
+.wrap.wwm-home table.widefat tr:nth-child(odd){background:#292e36}
+.wrap.wwm-home table.widefat :is(th,td){color:#e6ebf4;padding:10px 15px}
+.wrap.wwm-home table.widefat th{width:32%;color:#b5bfce}
+.wrap.wwm-home p.submit{margin:0;padding-bottom:0}
