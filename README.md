@@ -1,19 +1,32 @@
-# WWM Content Editor 0.2.0
+# WWM Content Editor 0.3.0
 
 Wersja testowa dla WordPressa 6.5+ z edytorem blokowym i PHP 7.4+. Przetestuj na kopii witryny. Wgraj ZIP w menu Wtyczki → Dodaj wtyczkę i aktywuj.
 
-## Edytuj tekst ze stylami
+## Edycja wizualna
 
-Wymaga WordPressa 6.7 lub nowszego, aktywnego Elementora i uprawnień do edycji oraz publikacji stron. Darmowy Elementor wystarcza dla obsługiwanych widżetów. Nie wyłączaj dodatków potrzebnych do działania innych elementów strony.
+Do tego trybu potrzebujesz WordPressa 6.7+, aktywnego Elementora oraz uprawnień do edycji i publikacji stron. Obsługiwane podstawowe widżety działają z darmowym Elementorem. Zachowaj dodatki potrzebne do wyświetlenia strony.
 
-1. W menu Strony wybierz WWM · Edytuj tekst ze stylami.
-2. Zmień jeden nagłówek, etykietę przycisku lub tekst statyczny. Fragmenty rozdzielone znacznikami mają osobne pola.
-3. Kliknij Przygotuj podgląd, następnie Otwórz podgląd strony. Sprawdź tekst na telefonie i komputerze. Nowa próba zastępuje poprzednią nieopublikowaną zmianę.
-4. Kliknij Opublikuj podmianę. W razie potrzeby wyczyść pamięć podręczną strony. Przycisk przywracania usuwa wszystkie podmiany WWM na stronie.
+1. Na kopii witryny wybierz Strony → Wszystkie strony → WWM · Edytuj wizualnie. Możesz również użyć paska administracyjnego na stronie.
+2. Kliknij widżet w podglądzie lub wyszukaj tekst na liście. Zmieniaj treść w panelu. Fragmenty rozdzielone znacznikami mają osobne pola.
+3. W widżecie zdjęcia wybierz obraz z biblioteki WordPressa i sprawdź jego opis. Wybierz podobne proporcje. Po zmianie zdjęcia sprawdź również link do oryginału. Podgląd nie obsługuje galerii i elementów picture.
+4. Sprawdź widok komputera, tabletu i telefonu. Opcjonalny kolor i rozmiar czcionki dostępne są dla zwykłego tekstu, nagłówka i przycisku. Rozmiar na telefon działa do 767 px. Dłuższy tekst może zmienić układ.
+5. Kliknij Zapisz zmiany lub użyj Ctrl+S i potwierdź. Zapis na opublikowanej stronie działa od razu. Nie zmienia statusu strony. Wyczyść zewnętrzną pamięć podręczną i sprawdź wynik po wylogowaniu.
 
-WWM zapisuje podmiany osobno i stosuje je podczas wyświetlania pojedynczej strony. Nie aktualizuje danych Elementora, treści wyszukiwarki WordPressa ani metadanych SEO. Po wyłączeniu WWM widać oryginalny tekst. Zmiana danych źródłowych Elementora zawiesza podmiany na danej stronie. Jeśli wygenerowany tekst nie zgadza się ze źródłem, WWM pozostawia oryginalny HTML. Nie obsługuje dynamicznych treści, shortcode ani widżetów Pro. Dłuższy tekst może inaczej się zawijać.
+### Historia
 
-Testy lokalne PHP 8.3, WordPress 6.9 i Elementor Free 3.34.0 objęły porównanie HTML i przywrócenie oryginału w sekcjach oraz kontenerach. Nie obejmowały wszystkich motywów, dodatków ani pełnego przepływu w panelu.
+Przed zapisem użyj strzałek cofania i ponawiania. Po odświeżeniu tej samej karty edytor może odzyskać zmiany z pamięci sesji. Historia przechowuje do 10 poprzednich stanów podmian, przy dużych danych tylko ostatni. Wczytaj wybrany stan albo przywróć oryginał i potwierdź zapis. Historia nie zastępuje kopii zapasowej witryny.
+
+### Zgodność
+
+WWM zapisuje zmiany oddzielnie od danych Elementora. Po wyłączeniu WWM widać oryginał. Edycja w Elementorze może zawiesić wszystkie podmiany na stronie. Ponowny zapis w WWM po zmianie źródła rozpoczyna nową historię. Edytor sprawdza wersję źródła i podmian, ale nie śledzi zmian motywu, globalnego CSS ani innych wtyczek. Starsze opublikowane podmiany 0.2 są odczytywane. Prywatne podglądy 0.2 nie są importowane.
+
+Podmiany dotyczą pojedynczych stron na froncie. Nie zmieniają indeksu wyszukiwarki WordPressa, eksportu Elementora, SEO ani kanałów RSS. Obsługiwane są statyczne nagłówki, teksty, etykiety przycisków, pojedyncze zdjęcia i pojedyncze istniejące linki. Rozpoznawanie tekstów w blokach z ikoną, blokach ze zdjęciem i opiniach jest eksperymentalne. WWM pomija treści dynamiczne, shortcode i nierozpoznane struktury. Jeśli podmieniane elementy przestaną pasować do HTML, strona pokaże oryginał.
+
+Panel i podgląd wymagają tej samej domeny, protokołu i portu oraz możliwości osadzania strony. Podgląd blokuje skrypty, więc animacje i interaktywne elementy mogą wyglądać inaczej. Ustawienia pamięci podręcznej serwera powinny pomijać zalogowanych użytkowników i parametr wwm_canvas.
+
+### Testy
+
+Lokalnie sprawdzono PHP 8.3, WordPress 6.9 i Elementor Free 3.34.0. Testy obejmowały sekcje i kontenery, zapis AJAX, zdjęcie, link, przywracanie, historię i odrzucenie starej wersji. Interakcje przeglądarki sprawdzono na przykładzie z HTML Elementora i przykładowym CSS. Przed użyciem na stronie produkcyjnej przetestuj panel z własnym motywem i dodatkami.
 
 ## Kopia strony z Elementora
 

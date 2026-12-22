@@ -1,0 +1,29 @@
+#wwm-app{position:fixed;inset:0;z-index:100000;background:#eef0f7;color:#202036;font:14px/1.45 system-ui,sans-serif;display:flex;flex-direction:column}
+#wwm-app *{box-sizing:border-box}
+#wwm-app header,#wwm-app footer,#wwm-app .devices{display:flex;align-items:center;gap:8px}
+#wwm-app header,#wwm-app footer{background:white;padding:13px 18px;border-bottom:1px solid #dedfeb;flex-wrap:wrap}
+#wwm-app footer{font-size:12px;color:#464961;justify-content:space-between;border-top:1px solid #ddd}
+#wwm-app header strong{font-size:18px;letter-spacing:-.6px;margin:0 10px}
+#wwm-app .page-title{max-width:20vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:auto}
+#wwm-app main{display:flex;min-height:0;flex:1}
+#wwm-app aside{background:#fff;flex:0 0 312px;padding:18px;overflow:auto}
+#wwm-app .stage{padding:18px;display:flex;flex:1;justify-content:center;min-width:0}
+#wwm-app iframe{background:white;border:0;border-radius:10px;width:100%;height:100%;box-shadow:0 3px 20px #25235012}
+#wwm-app button,#wwm-app a{font:inherit;font-weight:550;padding:8px 12px;border-radius:8px;border:1px solid #dee0ed;cursor:pointer;background:white;color:inherit;text-decoration:none}
+#wwm-app button:hover,#wwm-app a:hover{border-color:#7254d7}
+#wwm-app button:disabled{opacity:.48;cursor:default}
+#wwm-app button.primary{background:#5732d7;color:white}
+#wwm-app .on{background:#efeaff;color:#4729ad;border-color:#c5b5ff}
+#wwm-app input:not([type=checkbox]),#wwm-app textarea{display:block;border:1px solid #ced2e3;border-radius:7px;font:14px/1.5 system-ui;padding:9px;margin:6px 0 14px;width:100%}
+#wwm-app textarea{min-height:90px;resize:vertical}
+#wwm-app .items{max-height:23vh;overflow:auto}
+#wwm-app aside button{width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px;font-size:13px}
+#wwm-app label,#wwm-app summary{display:block;font-weight:600;font-size:13px;margin:12px 0}
+#wwm-app summary{cursor:pointer;display:list-item}
+#wwm-app img{width:100%;max-height:180px;object-fit:contain}
+#wwm-app details,#wwm-app section{border-top:1px solid #e2e3ed;margin-top:16px}
+#wwm-app input[type=checkbox]{margin-left:8px}
+body:has(#wwm-app){overflow:hidden}
+@media(max-width:900px){#wwm-app .page-title,#wwm-app header strong{display:none}#wwm-app header{padding:7px;gap:4px}#wwm-app header button,#wwm-app header a{padding:6px;font-size:12px}#wwm-app .stage{padding:7px}}
+@media(max-width:760px){#wwm-app main{flex-direction:column-reverse}#wwm-app aside{flex:0 0 42%;padding:10px}#wwm-app .items{max-height:100px}#wwm-app footer{padding:5px 10px}#wwm-app .devices{order:5;width:100%;justify-content:center}#wwm-app #save{margin-left:auto}}
+#wwm-app input[type=color]{height:42px;padding:3px}#wwm-app section details{margin-bottom:12px}

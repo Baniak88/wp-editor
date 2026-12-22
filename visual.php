@@ -1,0 +1,131 @@
+<?php
+namespace WWM\ContentEditor;
+defined( 'ABSPATH' ) || exit;
+
+function visual_preview( $id ) {
+    return isset( $_GET['wwm_canvas'] ) && is_string( $_GET['wwm_canvas'] )
+        && text_access( $id ) && wp_verify_nonce( $_GET['wwm_canvas'], 'wwm_canvas_' . $id );
+}
+
+function studio_url( $id ) {
+    return admin_url( 'edit.php?post_type=page&page=wwm-visual&source=' . (int) $id );
+}
+
+add_filter( 'page_row_actions', function ( $actions, $post ) {
+    if ( isset( $actions['wwm_copy'] ) && text_access( $post->ID ) ) {
+        $actions = [ 'wwm_visual' => '<a href="' . esc_url( studio_url( $post->ID ) ) . '">WWM · Edytuj wizualnie</a>' ] + $actions;
+    }
+    return $actions;
+}, 20, 2 );
+
+add_action( 'admin_bar_menu', function ( $bar ) {
+    if ( ! is_singular( 'page' ) ) return;
+    $id = get_queried_object_id();
+    if ( text_access( $id ) && metadata_exists( 'post', $id, '_elementor_data' ) ) {
+        $bar->add_node( [ 'id' => 'wwm', 'title' => 'WWM · Edytuj wizualnie', 'href' => studio_url( $id ) ] );
+    }
+}, 95 );
+
+add_action( 'admin_menu', function () {
+    $hook = add_submenu_page( 'edit.php?post_type=page', 'WWM Studio', 'WWM Studio', 'edit_pages', 'wwm-visual', __NAMESPACE__ . '\\studio_screen' );
+    add_action( 'load-' . $hook, function () {
+        $id = absint( $_GET['source'] ?? 0 );
+        if ( ! $id ) return;
+        if ( ! text_access( $id ) ) wp_die( 'Potrzebujesz WordPressa 6.7+, aktywnego Elementora i uprawnień do edycji oraz publikacji stron.' );
+        [ $raw, $live, $hash, $changes, $rev ] = text_state( $id );
+        if ( current_user_can( 'upload_files' ) ) wp_enqueue_media( [ 'post' => $id ] );
+        wp_enqueue_script( 'wwm-visual', plugins_url( 'visual.js', __FILE__ ), [], '0.3.0', true );
+        wp_enqueue_style( 'wwm-visual', plugins_url( 'visual.css', __FILE__ ), [], '0.3.0' );
+        $config = [
+            'id' => $id, 'revision' => $rev, 'nonce' => wp_create_nonce( 'wwm_save_' . $id ),
+            'title' => get_the_title( $id ), 'fields' => text_fields( json_decode( $raw ) ),
+            'live' => (object) $changes, 'stale' => $live && $live['source'] !== $hash,
+            'history' => ( $live && $live['source'] === $hash ) ? ( $live['history'] ?? [] ) : [],
+            'preview' => add_query_arg( 'wwm_canvas', wp_create_nonce( 'wwm_canvas_' . $id ), get_permalink( $id ) ),
+            'back' => admin_url( 'edit.php?post_type=page' ),
+        ];
+        wp_add_inline_script( 'wwm-visual', 'window.wwmStudio=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
+    } );
+} );
+
+function studio_screen() {
+    if ( empty( $_GET['source'] ) ) {
+        echo '<div class="wrap"><h1>WWM Studio</h1><p>Na liście stron wybierz „WWM · Edytuj wizualnie”. Wymagany jest aktywny Elementor i WordPress 6.7+.</p><a class="button button-primary" href="' . esc_url( admin_url( 'edit.php?post_type=page' ) ) . '">Lista stron</a></div>';
+        return;
+    }
+    echo '<div id="wwm-app"></div>';
+}
+
+function invalid( $message ) {
+    wp_send_json_error( $message, 400 );
+}
+
+function validated_changes( $input, $fields ) {
+    if ( ! is_array( $input ) ) invalid( 'Niepoprawny format zmian.' );
+    $result = [];
+    foreach ( $input as $key => $row ) {
+        $field = $fields[ $key ] ?? null;
+        if ( ! $field || ! is_array( $row ) || ! is_array( $row['after'] ?? null )
+            || array_keys( $field['texts'] ) !== array_keys( $row['after'] ) ) invalid( 'Treść źródłowa uległa zmianie.' );
+        $item = [ 'type' => $field['type'], 'before' => $field['texts'], 'after' => $row['after'] ];
+        foreach ( $item['after'] as $i => $text ) {
+            if ( ! is_string( $text ) || ( $text !== $item['before'][ $i ] &&
+                ( '' === trim( $text ) || preg_match( '/[<>\[\]]/', $text ) ) ) ) invalid( 'Wpisz tekst bez HTML i shortcode.' );
+        }
+        if ( isset( $row['href'] ) ) {
+            $href = $row['href'];
+            if ( ! is_string( $href ) || ! preg_match( '~^(?:https?://|mailto:|tel:|/(?!/)|#)~i', $href )
+                || preg_match( '/[\s<>\[\]]/', $href ) || ! esc_url_raw( $href ) ) invalid( 'Nieprawidłowy link.' );
+            $item['href'] = esc_url_raw( $href );
+            $item['blank'] = ! empty( $row['blank'] );
+        }
+        if ( 'image' !== $field['type'] && ! empty( $row['style'] ) ) {
+            foreach ( (array) $row['style'] as $property => $value ) {
+                if ( 'color' === $property && is_string( $value ) && preg_match( '/^#[0-9a-f]{6}$/iD', $value ) ) {
+                    $item['style']['color'] = $value;
+                } elseif ( in_array( $property, [ 'size', 'mobile' ], true ) && is_numeric( $value ) && $value >= 8 && $value <= 160 ) {
+                    $item['style'][ $property ] = (int) $value;
+                } else invalid( 'Sprawdź kolor i wielkość czcionki (8 do 160 px).' );
+            }
+        }
+        if ( 'image' === $field['type'] ) {
+            if ( isset( $row['alt'] ) && is_string( $row['alt'] ) ) $item['alt'] = sanitize_text_field( $row['alt'] );
+            if ( isset( $row['media'] ) ) {
+                $media = absint( $row['media'] );
+                if ( ! current_user_can( 'read_post', $media ) || ! wp_attachment_is_image( $media ) ||
+                    ! wp_get_attachment_image_url( $media, 'full' ) ) invalid( 'Obraz jest niedostępny.' );
+                $item['media'] = $media;
+                $item['src'] = wp_get_attachment_image_url( $media, 'full' );
+                $item['srcset'] = wp_get_attachment_image_srcset( $media, 'full' ) ?: '';
+            }
+        }
+        if ( $item['before'] !== $item['after'] || count( $item ) > 3 ) $result[ $key ] = $item;
+    }
+    return $result;
+}
+
+add_action( 'wp_ajax_wwm_save', function () {
+    $id = absint( $_POST['source'] ?? 0 );
+    check_ajax_referer( 'wwm_save_' . $id, 'nonce' );
+    if ( ! text_access( $id ) ) invalid( 'Brak dostępu.' );
+    [ $raw, $live, $hash, $current, $revision ] = text_state( $id );
+    if ( ( $_POST['revision'] ?? '' ) !== $revision ) invalid( 'Strona została zmieniona. Odśwież edytor przed zapisem.' );
+    $data = wp_unslash( $_POST['changes'] ?? '' );
+    if ( ! is_string( $data ) || strlen( $data ) > 1048576 ) invalid( 'Limit zmian wynosi 1 MB.' );
+    $changes = validated_changes( json_decode( $data, true ), text_fields( json_decode( $raw ) ) );
+    if ( $changes ) {
+        $html = \Elementor\Plugin::$instance->frontend->get_builder_content( $id );
+        replace_text( $html, $changes, $matched );
+        if ( ! $matched ) invalid( 'Nie udało się dopasować elementów do HTML. Zapis wstrzymany.' );
+    }
+    $history = $live && $live['source'] === $hash ? ( $live['history'] ?? [] ) : [];
+    array_unshift( $history, [ 'time' => current_time( 'Y-m-d H:i:s' ), 'changes' => $current ] );
+    $new = [ 'source' => $hash, 'changes' => $changes, 'history' => array_slice( $history, 0, 10 ), 'version' => wp_generate_uuid4() ];
+    if ( strlen( serialize( $new ) ) > 3000000 ) $new['history'] = array_slice( $history, 0, 1 );
+    if ( text_state( $id )[4] !== $revision ) invalid( 'Konflikt wersji. Odśwież edytor.' );
+    $ok = $live ? update_post_meta( $id, '_wwm_live_text', wp_slash( $new ), $live )
+                : add_post_meta( $id, '_wwm_live_text', wp_slash( $new ), true );
+    if ( ! $ok ) invalid( 'Nie udało się zapisać zmian. Sprawdź wersję strony.' );
+    clean_post_cache( $id );
+    wp_send_json_success( [ 'revision' => text_state( $id )[4] ] );
+} );
