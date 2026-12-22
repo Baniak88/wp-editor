@@ -8,8 +8,13 @@ function option( $key, $fallback = '' ) {
 function limited() {
     return option( 'client' ) && ! current_user_can( 'manage_options' );
 }
+// Personal choice first, then the site setting, then the WordPress language.
+function english() {
+    $language = get_user_meta( get_current_user_id(), 'wwm_language', true ) ?: option( 'language' );
+    return $language ? 'en' === $language : 0 !== strpos( get_user_locale(), 'pl' );
+}
 function label( $pl, $en ) {
-    return option( 'language' ) === 'en' ? $en : $pl;
+    return english() ? $en : $pl;
 }
 function brand() {
     return option( 'brand' ) ?: 'WWM Studio';
@@ -39,12 +44,20 @@ add_action( 'admin_post_wwm_options', function () {
     if ( ! current_user_can( 'manage_options' ) ) wp_die( '403' );
     check_admin_referer( 'wwm_options' );
     update_option( 'wwm_options', [
-        'language' => ( $_POST['language'] ?? '' ) === 'en' ? 'en' : 'pl',
+        'language' => in_array( $_POST['language'] ?? '', [ 'pl', 'en' ], true ) ? $_POST['language'] : '',
         'brand' => sanitize_text_field( wp_unslash( $_POST['brand'] ?? '' ) ),
         'logo' => esc_url_raw( wp_unslash( $_POST['logo'] ?? '' ), [ 'https' ] ),
         'client' => isset( $_POST['client'] ), 'updates' => isset( $_POST['updates'] ),
     ] );
     wp_safe_redirect( add_query_arg( 'saved', 1, studio_url( 0 ) ) );
+    exit;
+} );
+
+add_action( 'admin_post_wwm_language', function () {
+    check_admin_referer( 'wwm_language' );
+    if ( ! current_user_can( 'read' ) ) wp_die( '403' );
+    update_user_meta( get_current_user_id(), 'wwm_language', ( $_POST['language'] ?? '' ) === 'en' ? 'en' : 'pl' );
+    wp_safe_redirect( studio_url( 0 ) );
     exit;
 } );
 
@@ -69,8 +82,15 @@ function dashboard() {
         }
     }
     ?>
-    <div class="wrap wwm-home">
-    <h1><span>W</span> <?php echo esc_html( brand() ); ?></h1>
+    <?php // WordPress moves notices from other plugins to this marker, which keeps them out of the panel. ?>
+    <div class="wrap"><hr class="wp-header-end"></div>
+    <div class="wrap wwm-home" lang="<?php echo english() ? 'en-GB' : 'pl'; ?>">
+    <div class="wwm-top"><h1><span>W</span> <?php echo esc_html( brand() ); ?></h1>
+    <form class="wwm-language" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" role="group" aria-label="Język / Language">
+        <input type="hidden" name="action" value="wwm_language"><?php wp_nonce_field( 'wwm_language' ); ?>
+        <button name="language" value="pl" lang="pl" aria-pressed="<?php echo english() ? 'false' : 'true'; ?>">Polski</button>
+        <button name="language" value="en" lang="en" aria-pressed="<?php echo english() ? 'true' : 'false'; ?>">English</button>
+    </form></div>
     <?php if ( isset( $_GET['saved'] ) ) : ?>
         <p class="wwm-saved" role="status"><?php echo esc_html( label( 'Ustawienia zapisane.', 'Settings saved.' ) ); ?></p>
     <?php endif; ?>
@@ -104,8 +124,9 @@ function dashboard() {
     echo '<h2>' . esc_html( label( 'Ustawienia', 'Settings' ) ) . '</h2><form class="wwm-settings" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" method="post"><input type="hidden" name="action" value="wwm_options">';
     wp_nonce_field( 'wwm_options' );
     ?>
-    <label for="wwm-language"><?php echo esc_html( label( 'Język panelu', 'Panel language' ) ); ?></label>
-    <select id="wwm-language" name="language"><option value="pl">Polski</option><option value="en" <?php selected( option('language'), 'en' ); ?>>English (UK)</option></select>
+    <label for="wwm-language"><?php echo esc_html( label( 'Domyślny język', 'Default language' ) ); ?></label>
+    <div><select id="wwm-language" name="language" aria-describedby="wwm-language-help"><option value=""><?php echo esc_html( label( 'Jak w WordPressie', 'Same as WordPress' ) ); ?></option><option value="pl" <?php selected( option('language'), 'pl' ); ?>>Polski</option><option value="en" <?php selected( option('language'), 'en' ); ?>>English (UK)</option></select>
+        <small id="wwm-language-help"><?php echo esc_html( label( 'Dla osób, które nie wybrały języka przełącznikiem u góry.', 'For people who have not chosen a language with the switch above.' ) ); ?></small></div>
     <label for="wwm-brand"><?php echo esc_html( label( 'Nazwa', 'Name' ) ); ?></label>
     <input id="wwm-brand" type="text" name="brand" maxlength="35" value="<?php echo esc_attr( brand() ); ?>">
     <label for="wwm-logo">Logo</label>
@@ -161,11 +182,12 @@ function document_list() {
     echo '<ul class="wwm-docs">';
     foreach ( $posts as $post ) {
         $title = get_the_title( $post ) ?: label( '(bez tytułu)', '(no title)' );
-        $status = get_post_status_object( $post->post_status );
-        $meta = [ get_post_type_object( $post->post_type )->labels->singular_name ];
-        if ( 'publish' !== $post->post_status && $status ) $meta[] = $status->label;
-        /* translators: %s is a human-readable time difference. */
-        $meta[] = sprintf( label( 'zmieniono %s temu', 'edited %s ago' ), human_time_diff( get_post_modified_time( 'U', true, $post ) ) );
+        // Own labels, because WordPress may run in a different language than this panel.
+        $kinds = [ 'page' => label( 'Strona', 'Page' ), 'post' => label( 'Wpis', 'Post' ), 'product' => label( 'Produkt', 'Product' ) ];
+        $states = [ 'draft' => label( 'szkic', 'draft' ), 'pending' => label( 'oczekuje na przegląd', 'pending review' ), 'private' => label( 'prywatna', 'private' ), 'future' => label( 'zaplanowana', 'scheduled' ) ];
+        $meta = [ $kinds[ $post->post_type ] ?? $post->post_type ];
+        if ( isset( $states[ $post->post_status ] ) ) $meta[] = $states[ $post->post_status ];
+        $meta[] = label( 'zmieniono ', 'edited ' ) . get_post_modified_time( 'd.m.Y, H:i', false, $post );
         echo '<li><div><a class="wwm-title" href="' . esc_url( studio_url( $post->ID ) ) . '">' . esc_html( html_entity_decode( $title, ENT_QUOTES, 'UTF-8' ) ) . '</a><small>' . esc_html( implode( ' · ', $meta ) ) . '</small></div>';
         if ( is_post_publicly_viewable( $post ) ) echo '<a class="wwm-view" href="' . esc_url( get_permalink( $post ) ) . '">' . esc_html( label( 'Zobacz', 'View' ) ) . '</a>';
         echo '<a class="button button-primary" href="' . esc_url( studio_url( $post->ID ) ) . '" aria-label="' . esc_attr( label( 'Edytuj wizualnie: ', 'Edit visually: ' ) . wp_strip_all_tags( $title ) ) . '">' . esc_html( label( 'Edytuj', 'Edit' ) ) . '</a></li>';

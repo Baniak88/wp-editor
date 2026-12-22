@@ -1,7 +1,12 @@
 .wrap.wwm-home{--ink:#f1f3f7;--dim:#b7bec9;--line:#3b404a;--edge:#5d6472;--gold:#ffda61;box-sizing:border-box;max-width:980px;margin:22px 22px 20px 0;background:#23262d;color:var(--ink);color-scheme:dark;padding:clamp(18px,3vw,36px);border-radius:8px}
 .wrap.wwm-home *{box-sizing:border-box}
 .wrap.wwm-home :is(h1,h2){color:var(--ink);font-weight:600}
-.wrap.wwm-home h1{display:flex;align-items:center;gap:13px;padding:0;margin:0 0 28px;font-size:23px}
+.wrap.wwm-home h1{display:flex;align-items:center;gap:13px;padding:0;margin:0;font-size:23px}
+.wwm-home .wwm-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 20px;margin-bottom:28px}
+.wwm-home .wwm-language{display:flex;padding:3px;border-radius:6px;background:#15171b}
+.wwm-home .wwm-language button{min-height:34px;padding:0 14px;border:0;border-radius:4px;background:none;color:var(--dim);font:inherit;font-weight:600;cursor:pointer}
+.wwm-home .wwm-language button:hover{color:var(--ink)}
+.wwm-home .wwm-language button[aria-pressed=true]{background:#383d47;color:var(--gold)}
 .wrap.wwm-home h1 span{background:var(--gold);color:#191b20;font:bold 20px/42px Arial,sans-serif;text-align:center;width:42px;border-radius:5px}
 .wrap.wwm-home h2{margin:36px 0 12px;padding:0;font-size:17px}
 .wrap.wwm-home p{font-size:14px;color:var(--dim)}
