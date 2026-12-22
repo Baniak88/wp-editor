@@ -1,4 +1,4 @@
-# WWM Content Editor 0.3.0
+# WWM Content Editor 0.4.0
 
 Wersja testowa dla WordPressa 6.5+ z edytorem blokowym i PHP 7.4+. Przetestuj na kopii witryny. Wgraj ZIP w menu Wtyczki → Dodaj wtyczkę i aktywuj.
 
@@ -10,15 +10,26 @@ Do tego trybu potrzebujesz WordPressa 6.7+, aktywnego Elementora oraz uprawnień
 2. Kliknij widżet w podglądzie lub wyszukaj tekst na liście. Zmieniaj treść w panelu. Fragmenty rozdzielone znacznikami mają osobne pola.
 3. W widżecie zdjęcia wybierz obraz z biblioteki WordPressa i sprawdź jego opis. Wybierz podobne proporcje. Po zmianie zdjęcia sprawdź również link do oryginału. Podgląd nie obsługuje galerii i elementów picture.
 4. Sprawdź widok komputera, tabletu i telefonu. Opcjonalny kolor i rozmiar czcionki dostępne są dla zwykłego tekstu, nagłówka i przycisku. Rozmiar na telefon działa do 767 px. Dłuższy tekst może zmienić układ.
-5. Kliknij Zapisz zmiany lub użyj Ctrl+S i potwierdź. Zapis na opublikowanej stronie działa od razu. Nie zmienia statusu strony. Wyczyść zewnętrzną pamięć podręczną i sprawdź wynik po wylogowaniu.
+5. Wybierz tryb zapisu i potwierdź. Zapis na opublikowanej stronie działa od razu. Nie zmienia statusu strony. Wyczyść zewnętrzną pamięć podręczną i sprawdź wynik po wylogowaniu.
 
-### Historia
+### Dwa sposoby zapisu
+
+- **Zapisz w WWM** (fioletowy, Ctrl+S) zachowuje osobne podmiany. Wyłączenie WWM usuwa ich efekt na stronie.
+- **Zapisz w Elementorze** (zielony) przenosi wszystkie podmiany z podglądu do dokumentu Elementora, również zmiany wcześniej zapisane w WWM. Wymaga uprawnień do edycji dokumentu. Przed zapisem zamknij inne karty edytora. Po zapisie otwórz Elementor ponownie. Zmiany zostają po wyłączeniu WWM. Podmiany WWM dla poprzedniej wersji źródła stają się nieaktywne.
+
+Trwały zapis aktualizuje _elementor_data i unieważnia pamięć podręczną dokumentu oraz jego CSS. Nie uruchamia pełnego cyklu zapisu Elementora, nie synchronizuje post_content, czasu modyfikacji, indeksów wyszukiwania ani metadanych SEO. Rozmiar mobilny w Elementorze zależy od konfiguracji punktów przerwania. Przy powiązaniach ze stylami globalnymi, lokalnej zmianie ALT różnej od wartości w bibliotece lub niejednoznacznej strukturze zapis może być zablokowany. Użyj wtedy zapisu w WWM. Zapis bezpośredni wymaga aktywnego Elementora.
+
+### Kopia dokumentu Elementora
+
+Przed trwałym zapisem WWM weryfikuje kopię danych dokumentu. W sekcji **Historia i przywracanie** wybierz **Cofnij zapis w Elementorze**. Dostępny jest jeden krok, a po cofnięciu można ponowić zapis. Cofnięcie może ponownie uaktywnić wcześniejsze podmiany WWM. Późniejsza zmiana dokumentu lub zapis w WWM mogą zablokować cofnięcie. Kopia nie obejmuje załączników, ustawień motywu ani globalnych stylów. Przed użyciem na produkcji wykonaj pełną kopię witryny.
+
+### Historia WWM
 
 Przed zapisem użyj strzałek cofania i ponawiania. Po odświeżeniu tej samej karty edytor może odzyskać zmiany z pamięci sesji. Historia przechowuje do 10 poprzednich stanów podmian, przy dużych danych tylko ostatni. Wczytaj wybrany stan albo przywróć oryginał i potwierdź zapis. Historia nie zastępuje kopii zapasowej witryny.
 
 ### Zgodność
 
-WWM zapisuje zmiany oddzielnie od danych Elementora. Po wyłączeniu WWM widać oryginał. Edycja w Elementorze może zawiesić wszystkie podmiany na stronie. Ponowny zapis w WWM po zmianie źródła rozpoczyna nową historię. Edytor sprawdza wersję źródła i podmian, ale nie śledzi zmian motywu, globalnego CSS ani innych wtyczek. Starsze opublikowane podmiany 0.2 są odczytywane. Prywatne podglądy 0.2 nie są importowane.
+W trybie fioletowego przycisku WWM zapisuje zmiany oddzielnie od danych Elementora. Po wyłączeniu WWM widać oryginał. Edycja w Elementorze może zawiesić wszystkie podmiany na stronie. Ponowny zapis w WWM po zmianie źródła rozpoczyna nową historię. Edytor sprawdza wersję źródła i podmian, ale nie śledzi zmian motywu, globalnego CSS ani innych wtyczek. Starsze opublikowane podmiany 0.2 są odczytywane. Prywatne podglądy 0.2 nie są importowane.
 
 Podmiany dotyczą pojedynczych stron na froncie. Nie zmieniają indeksu wyszukiwarki WordPressa, eksportu Elementora, SEO ani kanałów RSS. Obsługiwane są statyczne nagłówki, teksty, etykiety przycisków, pojedyncze zdjęcia i pojedyncze istniejące linki. Rozpoznawanie tekstów w blokach z ikoną, blokach ze zdjęciem i opiniach jest eksperymentalne. WWM pomija treści dynamiczne, shortcode i nierozpoznane struktury. Jeśli podmieniane elementy przestaną pasować do HTML, strona pokaże oryginał.
 
@@ -26,7 +37,7 @@ Panel i podgląd wymagają tej samej domeny, protokołu i portu oraz możliwośc
 
 ### Testy
 
-Lokalnie sprawdzono PHP 8.3, WordPress 6.9 i Elementor Free 3.34.0. Testy obejmowały sekcje i kontenery, zapis AJAX, zdjęcie, link, przywracanie, historię i odrzucenie starej wersji. Interakcje przeglądarki sprawdzono na przykładzie z HTML Elementora i przykładowym CSS. Przed użyciem na stronie produkcyjnej przetestuj panel z własnym motywem i dodatkami.
+Lokalnie sprawdzono PHP 8.3, WordPress 6.9 i Elementor Free 3.34.0. Po trwałym zapisie sprawdzono odczyt dokumentu i wyświetlanie strony z wyłączonym WWM oraz dokładne przywrócenie danych. Testy obejmowały sekcje i kontenery, zapis AJAX, zdjęcie, link, przywracanie, historię i odrzucenie starej wersji. Interakcje przeglądarki sprawdzono na przykładzie z HTML Elementora i przykładowym CSS. Przed użyciem na stronie produkcyjnej przetestuj panel z własnym motywem i dodatkami.
 
 ## Kopia strony z Elementora
 

@@ -27,3 +27,8 @@ body:has(#wwm-app){overflow:hidden}
 @media(max-width:900px){#wwm-app .page-title,#wwm-app header strong{display:none}#wwm-app header{padding:7px;gap:4px}#wwm-app header button,#wwm-app header a{padding:6px;font-size:12px}#wwm-app .stage{padding:7px}}
 @media(max-width:760px){#wwm-app main{flex-direction:column-reverse}#wwm-app aside{flex:0 0 42%;padding:10px}#wwm-app .items{max-height:100px}#wwm-app footer{padding:5px 10px}#wwm-app .devices{order:5;width:100%;justify-content:center}#wwm-app #save{margin-left:auto}}
 #wwm-app input[type=color]{height:42px;padding:3px}#wwm-app section details{margin-bottom:12px}
+#wwm-app #native{background:#087554;border-color:#087554;color:white}
+#wwm-app #native:hover{background:#055c44}
+#wwm-app #history small{display:block;margin-bottom:8px}
+@media(max-width:1120px){#wwm-app .page-title{display:none}#wwm-app .devices{margin-right:auto}}
+@media(max-width:760px){#wwm-app header{justify-content:center}#wwm-app #save{margin:0}#wwm-app .devices{margin:auto}#wwm-app #native,#wwm-app #save{font-size:12px;padding:7px 5px}}

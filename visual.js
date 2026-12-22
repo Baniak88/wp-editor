@@ -6,7 +6,7 @@
     const names = { heading:'Nagłówek', button:'Przycisk', 'text-editor':'Tekst', image:'Zdjęcie', 'image-box':'Blok ze zdjęciem', 'icon-box':'Blok z ikoną', testimonial:'Opinia' };
     const copy = v => JSON.parse(JSON.stringify(v));
     const serial = JSON.stringify;
-    const key = 'wwm.' + c.id + '.' + c.revision;
+    const key = 'wwm4.' + c.id + '.' + c.revision;
     let state = copy(c.live), selected, timer, ready = false, saving = false;
     let undo = [], redo = [], editing = null;
     const nodes = new Map();
@@ -14,13 +14,15 @@
     <header><a class="leave">‹ Strony</a><strong>WWM Studio</strong><span class="page-title"></span>
     <div class="devices"><button data-view="100%" class="on">Komputer</button><button data-view="768px">Tablet</button><button data-view="390px">Telefon</button></div>
     <button id="undo" title="Cofnij">↶</button><button id="redo" title="Ponów">↷</button>
-    <button id="save" class="primary" disabled>Zapisz zmiany</button></header>
+    <button id="save" class="primary" disabled>Zapisz w WWM</button>
+    <button id="native" disabled>Zapisz w Elementorze</button></header>
     <main><aside><input id="find" placeholder="Szukaj tekstu lub elementu" aria-label="Szukaj">
     <div class="items"></div><section id="props"></section>
     <details><summary>Historia i przywracanie</summary><div id="history"></div>
     <button id="revert">Wróć do ostatniego zapisu</button><button id="reset">Przywróć oryginał Elementora</button></details>
     </aside><div class="stage"><iframe sandbox="allow-same-origin" title="Podgląd strony" referrerpolicy="same-origin"></iframe></div></main>
     <footer><span id="status" role="status">Wczytywanie strony…</span><span id="counter"></span></footer>`;
+    $('#native').hidden = !c.native;
     $('.leave').href = c.back;
     $('.page-title').textContent = c.title;
     const frame = $('iframe');
@@ -35,6 +37,7 @@
     function invalidate() {
         const missing = Object.keys(state).filter(id => !nodes.has(id));
         $('#save').disabled = !ready || saving || (!dirty() && !c.stale) || !!missing.length;
+        $('#native').disabled = !c.native || !ready || saving || !!missing.length || !Object.keys(state).length;
         $('#undo').disabled = !undo.length;
         $('#redo').disabled = !redo.length;
         $('#counter').textContent = nodes.size + ' elementów · ' + Object.keys(state).length + ' podmian';
@@ -209,10 +212,16 @@
     $('#find').oninput = list;
     $('#revert').onclick = () => restore(c.live);
     $('#reset').onclick = () => restore({});
+    if (c.native && c.restore) {
+        const label = c.redoNative ? 'Ponów zapis w Elementorze' : 'Cofnij zapis w Elementorze';
+        const button = el('button', $('#history'), label);
+        button.onclick = () => save('restore');
+        el('small', $('#history'), 'Kopia z ' + c.restore);
+    }
     c.history.forEach(version => {
         el('button', $('#history'), 'Wczytaj stan sprzed ' + version.time).onclick = () => restore(version.changes);
     });
-    if (!c.history.length) el('small', $('#history'), 'Brak wcześniejszych wersji.');
+    if (!c.history.length && !c.restore) el('small', $('#history'), 'Brak wcześniejszych wersji.');
     root.querySelectorAll('[data-view]').forEach(btn => btn.onclick = () => {
         $('.devices .on').classList.remove('on');
         btn.classList.add('on');
@@ -261,6 +270,11 @@
             const info = el('small', $('#history').parentElement.parentElement);
             info.textContent = 'Pominięto elementy bez zgodnego podglądu: ' + (Object.keys(c.fields).length - nodes.size);
         }
+        try {
+            const notice = sessionStorage.getItem('wwm.notice.' + c.id);
+            sessionStorage.removeItem('wwm.notice.' + c.id);
+            if (notice) say(({wwm:'Zapisano w WWM.',elementor:'Zapisano w Elementorze. Kopię znajdziesz w historii.',restore:'Przywrócono dane Elementora.'})[notice]);
+        } catch (_) {}
         if (!nodes.size) say('Brak rozpoznanych widżetów. Sprawdź, czy strona używa treści statycznej.');
     };
     frame.src = c.preview;
@@ -276,19 +290,27 @@
     window.addEventListener('beforeunload', event => {
         if (dirty()) { event.preventDefault(); event.returnValue = ''; }
     });
-    $('#save').onclick = async () => {
-        if (saving || !ready || !confirm('Zastosować zmiany na tej stronie? Na opublikowanej stronie będą widoczne od razu.')) return;
+    $('#save').onclick = () => save('wwm');
+    $('#native').onclick = () => save('elementor');
+    async function save(mode) {
+        const question = {
+            wwm: 'Zapisać podmiany tylko w WWM? Na opublikowanej stronie będą widoczne od razu. Oryginał w Elementorze pozostanie bez zmian.',
+            elementor: 'Zapisać w Elementorze wszystkie podmiany z podglądu, także wcześniej zapisane w WWM? Liczba elementów: ' + Object.keys(state).length + '. Zmiany będą trwałe. WWM utworzy kopię przed zapisem.',
+            restore: 'Przywrócić dane Elementora z ' + c.restore + '? Niezapisane zmiany zostaną utracone. Mogą wrócić poprzednie podmiany WWM.'
+        };
+        if (saving || (!ready && mode !== 'restore') || !confirm(question[mode])) return;
         saving = true;
         root.inert = true;
         say('Sprawdzanie strony i zapis…');
         try {
-            const body = new URLSearchParams({action:'wwm_save',source:c.id,nonce:c.nonce,revision:c.revision,changes:serial(state)});
+            const body = new URLSearchParams({action:'wwm_save',mode,source:c.id,nonce:c.nonce,revision:c.revision,changes:serial(state)});
             const response = await fetch(window.ajaxurl,{method:'POST',body});
             const result = await response.json();
             if (!result.success) throw new Error(result.data || 'Odśwież sesję WordPressa.');
             clearTimeout(timer);
             c.live = copy(state);
             try { sessionStorage.removeItem(key); } catch (_) {}
+            try { sessionStorage.setItem('wwm.notice.' + c.id, mode); } catch (_) {}
             location.reload();
         } catch (error) {
             saving = false;

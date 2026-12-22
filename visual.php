@@ -34,12 +34,17 @@ add_action( 'admin_menu', function () {
         if ( ! text_access( $id ) ) wp_die( 'Potrzebujesz WordPressa 6.7+, aktywnego Elementora i uprawnień do edycji oraz publikacji stron.' );
         [ $raw, $live, $hash, $changes, $rev ] = text_state( $id );
         if ( current_user_can( 'upload_files' ) ) wp_enqueue_media( [ 'post' => $id ] );
-        wp_enqueue_script( 'wwm-visual', plugins_url( 'visual.js', __FILE__ ), [], '0.3.0', true );
-        wp_enqueue_style( 'wwm-visual', plugins_url( 'visual.css', __FILE__ ), [], '0.3.0' );
+        wp_enqueue_script( 'wwm-visual', plugins_url( 'visual.js', __FILE__ ), [], '0.4.0', true );
+        wp_enqueue_style( 'wwm-visual', plugins_url( 'visual.css', __FILE__ ), [], '0.4.0' );
+        $backup = native_backup( $id, $hash );
+        $can_restore = $backup && $backup['overlay'] === hash( 'sha256', serialize( $live ) );
         $config = [
+            'native' => native_document( $id ),
+            'restore' => $can_restore ? $backup['time'] : '',
+            'redoNative' => $can_restore && ! empty( $backup['undo'] ),
             'id' => $id, 'revision' => $rev, 'nonce' => wp_create_nonce( 'wwm_save_' . $id ),
             'title' => get_the_title( $id ), 'fields' => text_fields( json_decode( $raw ) ),
-            'live' => (object) $changes, 'stale' => $live && $live['source'] !== $hash,
+            'live' => (object) $changes, 'stale' => ! $can_restore && $live && $live['source'] !== $hash,
             'history' => ( $live && $live['source'] === $hash ) ? ( $live['history'] ?? [] ) : [],
             'preview' => add_query_arg( 'wwm_canvas', wp_create_nonce( 'wwm_canvas_' . $id ), get_permalink( $id ) ),
             'back' => admin_url( 'edit.php?post_type=page' ),
@@ -110,6 +115,10 @@ add_action( 'wp_ajax_wwm_save', function () {
     if ( ! text_access( $id ) ) invalid( 'Brak dostępu.' );
     [ $raw, $live, $hash, $current, $revision ] = text_state( $id );
     if ( ( $_POST['revision'] ?? '' ) !== $revision ) invalid( 'Strona została zmieniona. Odśwież edytor przed zapisem.' );
+    $mode = $_POST['mode'] ?? 'wwm';
+    if ( ! in_array( $mode, [ 'wwm', 'elementor', 'restore' ], true ) ) invalid( 'Nieznany tryb.' );
+    $state = [ $raw, $live, $hash, $current, $revision ];
+    if ( 'restore' === $mode ) native_write( $id, $state, [], true );
     $data = wp_unslash( $_POST['changes'] ?? '' );
     if ( ! is_string( $data ) || strlen( $data ) > 1048576 ) invalid( 'Limit zmian wynosi 1 MB.' );
     $changes = validated_changes( json_decode( $data, true ), text_fields( json_decode( $raw ) ) );
@@ -118,6 +127,7 @@ add_action( 'wp_ajax_wwm_save', function () {
         replace_text( $html, $changes, $matched );
         if ( ! $matched ) invalid( 'Nie udało się dopasować elementów do HTML. Zapis wstrzymany.' );
     }
+    if ( 'elementor' === $mode ) native_write( $id, $state, $changes );
     $history = $live && $live['source'] === $hash ? ( $live['history'] ?? [] ) : [];
     array_unshift( $history, [ 'time' => current_time( 'Y-m-d H:i:s' ), 'changes' => $current ] );
     $new = [ 'source' => $hash, 'changes' => $changes, 'history' => array_slice( $history, 0, 10 ), 'version' => wp_generate_uuid4() ];
