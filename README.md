@@ -1,5 +1,13 @@
 # WWM Content Editor 1.0.0-beta.3
 
+**[Pobierz wp-editor-1.0.0-beta.3.zip](https://github.com/Baniak88/wp-editor/raw/refs/heads/main/downloads/wp-editor-1.0.0-beta.3.zip)**
+
+W WordPressie wybierz **Wtyczki → Dodaj wtyczkę → Wyślij wtyczkę na serwer**. Wskaż pobrany ZIP bez rozpakowywania. Do instalacji użyj paczki z folderu `downloads`. Opcja GitHub „Code → Download ZIP” pobiera całe repozytorium.
+
+Suma SHA-256 paczki instalacyjnej
+
+`a9e599b02229eb2dc1326a6ddb7b8f06c31a7573430bfb8f4a3f436dd57ca9f4`
+
 Wersja testowa dla WordPressa 6.5+ z edytorem blokowym i PHP 7.4+. Przetestuj na kopii witryny. Wgraj ZIP w menu Wtyczki → Dodaj wtyczkę i aktywuj.
 
 ## Beta 3 · kontrola SEO i integracje
