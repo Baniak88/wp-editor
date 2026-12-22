@@ -1,6 +1,19 @@
-# WWM Content Editor 0.1.0
+# WWM Content Editor 0.2.0
 
 Wersja testowa dla WordPressa 6.5+ z edytorem blokowym i PHP 7.4+. Przetestuj na kopii witryny. Wgraj ZIP w menu Wtyczki → Dodaj wtyczkę i aktywuj.
+
+## Edytuj tekst ze stylami
+
+Wymaga WordPressa 6.7 lub nowszego, aktywnego Elementora i uprawnień do edycji oraz publikacji stron. Darmowy Elementor wystarcza dla obsługiwanych widżetów. Nie wyłączaj dodatków potrzebnych do działania innych elementów strony.
+
+1. W menu Strony wybierz WWM · Edytuj tekst ze stylami.
+2. Zmień jeden nagłówek, etykietę przycisku lub tekst statyczny. Fragmenty rozdzielone znacznikami mają osobne pola.
+3. Kliknij Przygotuj podgląd, następnie Otwórz podgląd strony. Sprawdź tekst na telefonie i komputerze. Nowa próba zastępuje poprzednią nieopublikowaną zmianę.
+4. Kliknij Opublikuj podmianę. W razie potrzeby wyczyść pamięć podręczną strony. Przycisk przywracania usuwa wszystkie podmiany WWM na stronie.
+
+WWM zapisuje podmiany osobno i stosuje je podczas wyświetlania pojedynczej strony. Nie aktualizuje danych Elementora, treści wyszukiwarki WordPressa ani metadanych SEO. Po wyłączeniu WWM widać oryginalny tekst. Zmiana danych źródłowych Elementora zawiesza podmiany na danej stronie. Jeśli wygenerowany tekst nie zgadza się ze źródłem, WWM pozostawia oryginalny HTML. Nie obsługuje dynamicznych treści, shortcode ani widżetów Pro. Dłuższy tekst może inaczej się zawijać.
+
+Testy lokalne PHP 8.3, WordPress 6.9 i Elementor Free 3.34.0 objęły porównanie HTML i przywrócenie oryginału w sekcjach oraz kontenerach. Nie obejmowały wszystkich motywów, dodatków ani pełnego przepływu w panelu.
 
 ## Kopia strony z Elementora
 
