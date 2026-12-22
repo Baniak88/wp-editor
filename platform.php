@@ -74,7 +74,7 @@ function dashboard() {
     <?php if ( isset( $_GET['saved'] ) ) : ?>
         <p class="wwm-saved" role="status"><?php echo esc_html( label( 'Ustawienia zapisane.', 'Settings saved.' ) ); ?></p>
     <?php endif; ?>
-    <?php document_list(); ?>
+    <?php document_list(); template_gallery(); ?>
     <h2><?php echo esc_html( label( 'Skróty', 'Shortcuts' ) ); ?></h2>
     <nav class="wwm-links">
     <?php foreach ( $links as $path => $name ) echo '<a href="' . esc_url( admin_url( $path ) ) . '">' . esc_html( $name ) . '</a>'; ?>

@@ -1,14 +1,26 @@
-# WWM Content Editor 1.0.0-beta.4
+# WWM Content Editor 1.0.0-beta.5
 
-**[Pobierz wp-editor-1.0.0-beta.4.zip](https://github.com/Baniak88/wp-editor/raw/refs/heads/main/downloads/wp-editor-1.0.0-beta.4.zip)**
+**[Pobierz wp-editor-1.0.0-beta.5.zip](https://github.com/Baniak88/wp-editor/raw/refs/heads/main/downloads/wp-editor-1.0.0-beta.5.zip)**
 
 W WordPressie wybierz **Wtyczki → Dodaj wtyczkę → Wyślij wtyczkę na serwer**. Wskaż pobrany ZIP bez rozpakowywania. Do instalacji użyj paczki z folderu `downloads`. Opcja GitHub „Code → Download ZIP” pobiera całe repozytorium.
 
 Suma SHA-256 paczki instalacyjnej
 
-`e300ae05e94e579b0560c8197b372a497b26950ea57401c1c8de95be55bd23dc`
+`cb3d1924b29514f745d61bf2c4129f9a021c558587c3831cb35b982117e09580`
 
 Wersja testowa dla WordPressa 6.5+ z edytorem blokowym i PHP 7.4+. Przetestuj na kopii witryny. Wgraj ZIP w menu Wtyczki → Dodaj wtyczkę i aktywuj.
+
+## Beta 5 · szablony stron
+
+W **Strony → WWM Studio** wybierz szablon w części **Nowa strona z szablonu**. Do wyboru: restauracja, remonty, salon urody, fizjoterapia i biuro rachunkowe. Powstaje szkic, który edytujesz w edytorze blokowym WordPressa.
+
+- Szablony składają się wyłącznie ze standardowych bloków, więc strona działa także po wyłączeniu WWM. Nie edytujesz ich w edytorze wizualnym WWM, który obsługuje dokumenty Elementora.
+- Teksty, ceny, godziny i dane kontaktowe są przykładowe. Zmień je przed publikacją. Odpowiedzi w częstych pytaniach częściowo zawierają wskazówki, co wpisać.
+- Projekty i ilustracje są oryginalne. Ilustracja trafia do biblioteki mediów, a kolejne użycie szablonu korzysta z tej samej kopii. Możesz ją zastąpić własnym zdjęciem.
+- Treść powstaje w języku ustawionym dla panelu WWM. Czcionki tekstu i szerokość zależą od motywu.
+- Szablony tworzy osoba z uprawnieniem do edycji stron. W trybie klienta widzi je tylko administrator.
+
+Szablony sprawdzono na WordPressie 6.9.4 z motywem Twenty Twenty-Five, po polsku i po angielsku, przy szerokości 1360 i 390 px.
 
 ## Beta 4 · wygodniejsza obsługa
 

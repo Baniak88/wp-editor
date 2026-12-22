@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WWM Content Editor
  * Description: Edycja tekstu ze stylami Elementora, kopie blokowe i studio HTML.
- * Version: 1.0.0-beta.4
+ * Version: 1.0.0-beta.5
  * Update URI: https://github.com/Baniak88/wp-editor
  * Requires at least: 6.5
  * Requires PHP: 7.4
@@ -108,7 +108,7 @@ add_action( 'enqueue_block_editor_assets', function () {
     ];
     wp_enqueue_script( 'wwm-content', plugins_url( 'import.js', __FILE__ ),
         [ 'wp-blocks', 'wp-block-library', 'wp-data', 'wp-dom-ready', 'wp-editor', 'wp-components', 'wp-element' ],
-        '1.0.0-beta.4', true );
+        '1.0.0-beta.5', true );
     wp_add_inline_script( 'wwm-content', 'window.wwmImport=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
 } );
 
@@ -170,6 +170,7 @@ add_action( 'admin_post_wwm_draft', function () {
 require_once __DIR__ . '/platform.php';
 require_once __DIR__ . '/compat.php';
 require_once __DIR__ . '/blocks.php';
+require_once __DIR__ . '/templates.php';
 require_once __DIR__ . '/text.php';
 require_once __DIR__ . '/visual.php';
 require_once __DIR__ . '/native.php';
