@@ -161,5 +161,5 @@ function native_write( $id, $state, $changes, $restore = false ) {
     notify_change( $id, $restore ? 'restore' : 'elementor' );
     delete_transient( draft_key( $id ) );
     if ( $old ) delete_post_meta( $id, '_wwm_native_backup_' . $hash, $old );
-    wp_send_json_success( [ 'synced' => $synced, 'revision' => text_state( $id )[4] ] );
+    reply( [ 'synced' => $synced, 'revision' => text_state( $id )[4] ] );
 }

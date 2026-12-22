@@ -31,14 +31,14 @@ add_action( 'admin_menu', function () {
     add_action( 'load-' . $hook, function () {
         $id = absint( $_GET['source'] ?? 0 );
         if ( ! $id ) {
-            wp_enqueue_style( 'wwm-dashboard', plugins_url( 'dashboard.css', __FILE__ ), [], '1.0.0-beta.6' );
+            wp_enqueue_style( 'wwm-dashboard', plugins_url( 'dashboard.css', __FILE__ ), [], '1.0.0-beta.7' );
             return;
         }
         if ( ! text_access( $id ) ) wp_die( 'Potrzebujesz WordPressa 6.7+, aktywnego Elementora i uprawnień do edycji oraz publikacji stron.' );
         [ $raw, $live, $hash, $changes, $rev ] = text_state( $id );
         if ( current_user_can( 'upload_files' ) ) wp_enqueue_media( [ 'post' => $id ] );
-        wp_enqueue_script( 'wwm-visual', plugins_url( 'visual.js', __FILE__ ), [], '1.0.0-beta.6', true );
-        wp_enqueue_style( 'wwm-visual', plugins_url( 'visual.css', __FILE__ ), [], '1.0.0-beta.6' );
+        wp_enqueue_script( 'wwm-visual', plugins_url( 'visual.js', __FILE__ ), [], '1.0.0-beta.7', true );
+        wp_enqueue_style( 'wwm-visual', plugins_url( 'visual.css', __FILE__ ), [], '1.0.0-beta.7' );
         $backup = native_backup( $id, $hash );
         $can_restore = $backup && $backup['overlay'] === hash( 'sha256', serialize( $live ) );
         $config = [
@@ -69,7 +69,18 @@ function studio_screen() {
     echo '<div id="wwm-app"></div>';
 }
 
+// Elementor and add-ons may print styles or notices while rendering. Keep them out of the JSON reply.
+function drop_output() {
+    while ( ob_get_level() && ob_end_clean() );
+}
+
+function reply( $data = null ) {
+    drop_output();
+    wp_send_json_success( $data );
+}
+
 function invalid( $message ) {
+    drop_output();
     wp_send_json_error( $message, 400 );
 }
 
@@ -119,6 +130,7 @@ function validated_changes( $input, $fields ) {
 }
 
 add_action( 'wp_ajax_wwm_save', function () {
+    ob_start();
     $id = absint( $_POST['source'] ?? 0 );
     check_ajax_referer( 'wwm_save_' . $id, 'nonce' );
     if ( ! text_access( $id ) ) invalid( 'Brak dostępu.' );
@@ -138,7 +150,7 @@ add_action( 'wp_ajax_wwm_save', function () {
             set_transient( draft_key( $id ), [ 'changes' => $changes, 'revision' => $revision ], DAY_IN_SECONDS );
             if ( pending_changes( $id, $revision ) !== $changes ) invalid( label( 'Nie zapisano szkicu.', 'Draft not saved.' ) );
         }
-        wp_send_json_success();
+        reply();
     }
     if ( $changes ) {
         $html = \Elementor\Plugin::$instance->frontend->get_builder_content( $id );
@@ -156,5 +168,5 @@ add_action( 'wp_ajax_wwm_save', function () {
     if ( ! $ok ) invalid( 'Nie udało się zapisać zmian. Sprawdź wersję strony.' );
     delete_transient( draft_key( $id ) );
     notify_change( $id, 'wwm' );
-    wp_send_json_success( [ 'revision' => text_state( $id )[4] ] );
+    reply( [ 'revision' => text_state( $id )[4] ] );
 } );

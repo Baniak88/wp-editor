@@ -373,8 +373,8 @@ add_action( 'admin_post_wwm_template', function () {
 // Motion loads only on pages that contain template sections, never in the editor.
 add_action( 'wp_enqueue_scripts', function () {
     if ( ! is_singular() || false === strpos( (string) get_post_field( 'post_content', get_queried_object_id(), 'raw' ), 'wwm-fx' ) ) return;
-    wp_enqueue_style( 'wwm-effects', plugins_url( 'templates/effects.css', __FILE__ ), [], '1.0.0-beta.6' );
-    wp_enqueue_script( 'wwm-effects', plugins_url( 'templates/effects.js', __FILE__ ), [], '1.0.0-beta.6', [ 'strategy' => 'defer', 'in_footer' => true ] );
+    wp_enqueue_style( 'wwm-effects', plugins_url( 'templates/effects.css', __FILE__ ), [], '1.0.0-beta.7' );
+    wp_enqueue_script( 'wwm-effects', plugins_url( 'templates/effects.js', __FILE__ ), [], '1.0.0-beta.7', [ 'strategy' => 'defer', 'in_footer' => true ] );
 } );
 
 function template_gallery() {

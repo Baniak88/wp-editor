@@ -1,14 +1,18 @@
-# WWM Content Editor 1.0.0-beta.6
+# WWM Content Editor 1.0.0-beta.7
 
-**[Pobierz wp-editor-1.0.0-beta.6.zip](https://github.com/Baniak88/wp-editor/raw/refs/heads/main/downloads/wp-editor-1.0.0-beta.6.zip)**
+**[Pobierz wp-editor-1.0.0-beta.7.zip](https://github.com/Baniak88/wp-editor/raw/refs/heads/main/downloads/wp-editor-1.0.0-beta.7.zip)**
 
 W WordPressie wybierz **Wtyczki → Dodaj wtyczkę → Wyślij wtyczkę na serwer**. Wskaż pobrany ZIP bez rozpakowywania. Do instalacji użyj paczki z folderu `downloads`. Opcja GitHub „Code → Download ZIP” pobiera całe repozytorium.
 
 Suma SHA-256 paczki instalacyjnej
 
-`672ab1a45239305520b4de693ecf3e0d4b8392df37169d06c59a7dbf9b299e0d`
+`24bdda2fb39320aa1aa7ff583a36d2966b63b92f78adf731335729cd077b3944`
 
 Wersja testowa dla WordPressa 6.5+ z edytorem blokowym i PHP 7.4+. Przetestuj na kopii witryny. Wgraj ZIP w menu Wtyczki → Dodaj wtyczkę i aktywuj.
+
+## Beta 7 · poprawka zapisu
+
+Naprawiono komunikat „Nie zapisano. Unexpected token '<'” na stronach, na których Elementor lub dodatek dopisuje style do odpowiedzi serwera. Zapis się wtedy udawał, ale edytor tego nie rozpoznawał, a kolejna próba kończyła się informacją o zmienionej stronie.
 
 ## Beta 6 · efekty w szablonach
 
