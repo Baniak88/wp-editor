@@ -1,6 +1,23 @@
-# WWM Content Editor 1.0.0-beta.2
+# WWM Content Editor 1.0.0-beta.3
 
 Wersja testowa dla WordPressa 6.5+ z edytorem blokowym i PHP 7.4+. Przetestuj na kopii witryny. Wgraj ZIP w menu Wtyczki → Dodaj wtyczkę i aktywuj.
+
+## Beta 3 · kontrola SEO i integracje
+
+W edytorze wizualnym kliknij **SEO**. Panel ma dwie osobne części.
+
+1. **Treść w podglądzie** analizuje aktualny DOM, w tym niezapisane zmiany, H1, pominięte poziomy nagłówków, brakujące i puste atrybuty alt oraz etykiety linków. Wynik obejmuje także elementy motywu. Pusty alt jest właściwy dla obrazu dekoracyjnego. Przy rozpoznanych widżetach można przejść do edycji z raportu.
+2. **Sprawdź opublikowaną wersję** pobiera HTML z adresu publicznego bez logowania, z tej samej domeny i bez wysyłania treści do zewnętrznej usługi SEO. Sprawdza liczbę i zawartość tytułów, opisów, linków kanonicznych, dyrektywy robots i Googlebot, nagłówek X-Robots-Tag, og:image, składnię JSON-LD oraz H1. Nie uruchamia skryptów pobranej strony. Raport nie potwierdza indeksacji w Google ani jakości schematu. Strona po przekierowaniu, pamięć CDN, zgody i różne wersje językowe mogą wpływać na wynik.
+
+WWM nie dopisuje publicznych metatagów, map witryny ani danych strukturalnych. Zmiany SEO wprowadzaj w dedykowanej wtyczce. WWM odczytuje zapisane pola Yoast SEO i Rank Math oraz wykrywa również AIOSEO, SEOPress i The SEO Framework. Wykrycie nie oznacza testu integracji. Nagłówek X-Robots-Tag: noindex, nofollow dotyczy autoryzowanego podglądu WWM. Wyklucz parametr wwm_canvas z cache po stronie serwera i CDN.
+
+### Zachowanie zapisu
+
+- Zapis WWM działa na HTML strony. Nie zmienia post_content, danych SEO ani indeksów wyszukiwania.
+- Trwały zapis w Elementorze dla prostych statycznych stron i wpisów może odtworzyć post_content metodą Elementora, jeśli pole było puste lub dokładnie odpowiadało poprzedniemu wynikowi Elementora. Zapis przechodzi przez wp_update_post. WWM zachowuje kopię na potrzeby cofania. Odrębna treść, bloki Gutenberga, produkty, nieobsługiwane widżety i treści dynamiczne są pomijane przy synchronizacji. Filtr wwm_sync_post_content przyjmuje wartość logiczną i ID dokumentu, pozwala wyłączyć synchronizację.
+- Integracje odświeżania pamięci uruchamiają litespeed_purge_post i rocket_clean_post, gdy są dostępne. Własne dodatki mogą użyć akcji wwm_document_saved z ID i trybem wwm, elementor lub restore. WWM nie czyści całego cache serwisu.
+
+Lokalny test na WordPressie 6.9 z Elementor Free 3.34.0 i motywem Twenty Twenty-Five sprawdził oddzielnie Yoast SEO 26.6 i Rank Math 1.0.285. Testowano pojedynczy tytuł, opis i canonical przed trwałym zapisem, po nim i po cofnięciu. Test WooCommerce 10.4.3 dotyczył panelu danych produktu. Wywołania czyszczenia cache były symulowane. Brak gwarancji zgodności z innymi wersjami i kombinacjami rozszerzeń.
 
 ## Edytor wizualny w wersji beta 2
 
@@ -40,7 +57,7 @@ Do tego trybu potrzebujesz WordPressa 6.7+, aktywnego Elementora oraz uprawnień
 - **Zapisz w WWM** (fioletowy, Ctrl+S) zachowuje osobne podmiany. Wyłączenie WWM usuwa ich efekt na stronie.
 - **Zapisz w Elementorze** (zielony) przenosi wszystkie podmiany z podglądu do dokumentu Elementora, również zmiany wcześniej zapisane w WWM. Wymaga uprawnień do edycji dokumentu. Przed zapisem zamknij inne karty edytora. Po zapisie otwórz Elementor ponownie. Zmiany zostają po wyłączeniu WWM. Podmiany WWM dla poprzedniej wersji źródła stają się nieaktywne.
 
-Trwały zapis aktualizuje _elementor_data i unieważnia pamięć podręczną dokumentu oraz jego CSS. Nie uruchamia pełnego cyklu zapisu Elementora, nie synchronizuje post_content, czasu modyfikacji, indeksów wyszukiwania ani metadanych SEO. Rozmiar mobilny w Elementorze zależy od konfiguracji punktów przerwania. Przy powiązaniach ze stylami globalnymi, lokalnej zmianie ALT różnej od wartości w bibliotece lub niejednoznacznej strukturze zapis może być zablokowany. Użyj wtedy zapisu w WWM. Zapis bezpośredni wymaga aktywnego Elementora.
+Trwały zapis aktualizuje _elementor_data i unieważnia pamięć podręczną dokumentu oraz jego CSS. Nie uruchamia pełnego cyklu zapisu Elementora. Synchronizacja post_content zależy od rodzaju dokumentu i jego treści. WWM nie przebudowuje samodzielnie indeksów wyszukiwania ani metadanych SEO. Rozmiar mobilny w Elementorze zależy od konfiguracji punktów przerwania. Przy powiązaniach ze stylami globalnymi, lokalnej zmianie ALT różnej od wartości w bibliotece lub niejednoznacznej strukturze zapis może być zablokowany. Użyj wtedy zapisu w WWM. Zapis bezpośredni wymaga aktywnego Elementora.
 
 ### Kopia dokumentu Elementora
 

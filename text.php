@@ -150,12 +150,3 @@ add_filter( 'elementor/frontend/the_content', function ( $html ) {
     }
     return ( $css ? '<style>' . $css . '</style>' : '' ) . $output;
 }, 99 );
-
-add_action( 'template_redirect', function () {
-    if ( isset( $_GET['wwm_canvas'] ) && visual_preview( get_queried_object_id() ) ) {
-        show_admin_bar( false );
-        if ( ! defined( 'DONOTCACHEPAGE' ) ) define( 'DONOTCACHEPAGE', true );
-        nocache_headers();
-    }
-} );
-

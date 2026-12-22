@@ -138,6 +138,8 @@ function native_write( $id, $state, $changes, $restore = false ) {
     $target = hash( 'sha256', $next );
     $slot = '_wwm_native_backup_' . $target;
     $backup = [ 'raw' => $raw, 'overlay' => $overlay, 'time' => current_time( 'Y-m-d H:i:s' ), 'undo' => $restore ];
+    $plan = fallback_plan( $id, $raw, $next, $restore, $old );
+    if ( $plan ) $backup['fallback'] = $plan;
     if ( text_state( $id )[4] !== $revision ) invalid( 'Strona zmieniła się podczas edycji.' );
     update_post_meta( $id, $slot, wp_slash( $backup ) );
     if ( get_post_meta( $id, $slot, true ) !== $backup ) invalid( 'Nie udało się zweryfikować kopii. Zapis przerwany.' );
@@ -151,7 +153,13 @@ function native_write( $id, $state, $changes, $restore = false ) {
     if ( get_post_meta( $id, '_elementor_data', true ) !== $next ) {
         invalid( 'Weryfikacja po zapisie nie powiodła się. Sprawdź dokument przed dalszą edycją.' );
     }
+    $synced = sync_fallback( $id, $plan );
+    if ( ! $synced && $plan && get_post_field( 'post_content', $id, 'raw' ) === $plan['before'] ) {
+        unset( $backup['fallback'] );
+        update_post_meta( $id, $slot, wp_slash( $backup ) );
+    }
+    notify_change( $id, $restore ? 'restore' : 'elementor' );
     delete_transient( draft_key( $id ) );
     if ( $old ) delete_post_meta( $id, '_wwm_native_backup_' . $hash, $old );
-    wp_send_json_success( [ 'revision' => text_state( $id )[4] ] );
+    wp_send_json_success( [ 'synced' => $synced, 'revision' => text_state( $id )[4] ] );
 }

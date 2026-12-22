@@ -71,15 +71,16 @@ function dashboard() {
     echo '<div class="wrap wwm-home"><h1><span>W</span> ' . esc_html( brand() ) . '</h1><p>' . esc_html( label( 'Na liście wybierz „WWM · Edytuj wizualnie” przy dokumencie Elementora. W edytorze blokowym otwórz panel WWM.', 'Choose WWM visual editing next to an Elementor document or open the WWM sidebar in the block editor.' ) ) . '</p>';
     foreach ( $links as $path => $name ) echo '<a style="margin:0 6px 8px 0" class="button button-primary" href="' . esc_url( admin_url( $path ) ) . '">' . esc_html( $name ) . '</a>';
     if ( ! $admin ) { echo '</div>'; return; }
-    $seo = array_filter( [ defined( 'WPSEO_VERSION' ) ? 'Yoast SEO' : '', defined( 'RANK_MATH_VERSION' ) ? 'Rank Math' : '' ] );
+    $seo = seo_plugins();
     $checks = [
         'WordPress' => get_bloginfo( 'version' ) . ( method_exists( 'WP_HTML_Tag_Processor', 'set_modifiable_text' ) ? ' ✓' : ' (6.7+ required)' ),
         'PHP' => PHP_VERSION,
         'Elementor' => defined( 'ELEMENTOR_VERSION' ) ? ELEMENTOR_VERSION : label( 'Nieaktywny. Edycja wizualna niedostępna.', 'Inactive. Visual editing unavailable.' ),
         'WooCommerce' => defined( 'WC_VERSION' ) ? WC_VERSION : label( 'Nieaktywny', 'Inactive' ),
-        'SEO' => count( $seo ) > 1 ? label( 'Dwie wtyczki SEO. Sprawdź konflikt.', 'Two SEO plugins detected. Check for conflicts.' ) : ( implode( ', ', $seo ) ?: label( 'Brak Yoast / Rank Math', 'No Yoast / Rank Math' ) ),
+        'SEO' => count( $seo ) > 1 ? implode( ', ', $seo ) . label( ' · Sprawdź konflikt.', ' · Check for conflicts.' ) : ( implode( ', ', $seo ) ?: label( 'Nie wykryto znanego dodatku', 'No recognised SEO plugin' ) ),
         label( 'Motyw', 'Theme' ) => wp_get_theme()->get( 'Name' ),
         label( 'Domena podglądu', 'Preview origin' ) => array_intersect_key( wp_parse_url( admin_url() ), array_flip( ['host','scheme','port'] ) ) === array_intersect_key( wp_parse_url( home_url() ), array_flip( ['host','scheme','port'] ) ) ? 'OK' : label( 'Różne adresy mogą blokować podgląd', 'Different origins may block preview' ),
+        label( 'Widoczność strony', 'Site visibility' ) => get_option('blog_public') ? label('Indeksowanie dozwolone w ustawieniach WP','Indexing allowed in WP settings') : label('WordPress zniechęca do indeksowania','WordPress discourages indexing'),
         'Cache' => defined( 'WP_CACHE' ) && WP_CACHE ? label( 'Sprawdź wykluczenie wwm_canvas', 'Check exclusion for wwm_canvas' ) : 'WP_CACHE off',
     ];
     echo '<h2>' . esc_html( label( 'Diagnostyka', 'Diagnostics' ) ) . '</h2><table style="max-width:800px" class="widefat striped">';

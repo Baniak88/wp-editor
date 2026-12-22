@@ -152,3 +152,16 @@ body:has(#wwm-app){overflow:hidden}
 #wwm-app.resizing iframe{pointer-events:none}
 #wwm-app.resizing{cursor:col-resize;user-select:none}
 @media(max-width:1050px){#wwm-app .resize{display:none}#wwm-app .outline{position:absolute}}
+#wwm-app #seoCheck{font-weight:700;color:#ffda61;letter-spacing:.03em;font-size:12px}
+#wwm-app .seo-report{width:min(560px,95vw);padding:0}
+#wwm-app .seo-report header{justify-content:space-between;padding:8px 15px;font-size:16px}
+#wwm-app .seo-report>div{padding:16px 20px;max-height:68dvh}
+#wwm-app .seo-report section{padding:8px 10px;border-left:2px solid #64cdaa;background:#2c3037;margin-bottom:7px;overflow-wrap:anywhere}
+#wwm-app .seo-report .attention{border-color:#ffda61}
+#wwm-app .seo-report p{margin:3px 0 6px;font-size:13px}
+#wwm-app .seo-report h3{color:#ffda61;font-size:14px;margin:20px 0 8px}
+#wwm-app .seo-report button,#wwm-app .seo-report a{background:#383f49;width:auto;color:white;margin:5px 6px 5px 0;display:inline-flex}
+#wwm-app .seo-report button:hover,#wwm-app .seo-report a:hover{background:#454e5c}
+#wwm-app .seo-report small{display:block}
+@media(max-width:455px){#wwm-app #commands{display:none}#wwm-app .devices{gap:0}#wwm-app header button{padding:0 4px}}
+@media(max-width:350px){#wwm-app #versions{display:none}}

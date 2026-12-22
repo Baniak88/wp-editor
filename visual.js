@@ -41,7 +41,7 @@
         <label class="measure"><input type="number" min="320" max="2560" aria-label="${tr('Szerokość podglądu','Preview width')}">px</label>
         ${tool('fit','expand',tr('Dopasuj szerokość','Fit width'))}
       </div>
-      <div class="views">${tool('commands','search',tr('Polecenia','Commands')+' · Ctrl+K')}${tool('preview','eye',tr('Podgląd','Preview')+' · P')}${tool('tree','layers',structure+' · Ctrl+F')}</div>
+      <div class="views"><button id="seoCheck" title="${tr('Kontrola SEO','SEO checks')}">SEO</button>${tool('commands','search',tr('Polecenia','Commands')+' · Ctrl+K')}${tool('preview','eye',tr('Podgląd','Preview')+' · P')}${tool('tree','layers',structure+' · Ctrl+F')}</div>
       <div class="saves"><button id="save" disabled>${icon('save')}${tr('Zapisz w WWM','Save in WWM')}</button>
         <button id="native" disabled>${tr('Zapisz w Elementorze','Save in Elementor')}</button></div>
     </header>
@@ -330,6 +330,111 @@
     new ResizeObserver(sizeCanvas).observe($('.stage'));
     viewport(smallScreen()?390:0);
     setTab('content');
+    // The editor canvas can contain an unpublished draft. Inspect public metadata separately.
+    const report=el('dialog',root);
+    report.className='seo-report';
+    report.setAttribute('aria-label',tr('Kontrola SEO','SEO checks'));
+    const openSEO=()=>{
+        report.replaceChildren();
+        const head=el('header',report);
+        el('b',head,tr('Kontrola SEO','SEO checks'));
+        const close=el('button',head,tr('Zamknij','Close'));
+        close.onclick=()=>report.close();
+        const body=el('div',report);
+        const title=(text)=>el('h3',body,text);
+        const entry=(area,key,value,flag=false)=>{
+            const line=el('section',area);
+            if(flag)line.className='attention';
+            el('b',line,key);
+            el('p',line,value);
+        };
+        const providers=c.providers||Object.keys(c.seo||{});
+        entry(body,tr('Wtyczki SEO','SEO plugins'),providers.join(', ')||tr('Nie wykryto znanego dodatku','No recognised plugin'),providers.length>1);
+        if(providers.length>1) el('p',body,tr('Sprawdź, czy tylko jeden dodatek generuje metatagi.','Check that only one plugin generates metadata.'));
+        if(c.indexable===false) entry(body,'WordPress',tr('W ustawieniach witryny włączono zniechęcanie wyszukiwarek do indeksowania.','WordPress is set to discourage indexing.'),true);
+        if(c.editUrl){
+            const link=el('a',body,tr('Otwórz edycję WordPressa','Open WordPress editor'));
+            link.href=c.editUrl;link.target='_blank';link.rel='noopener noreferrer';
+            el('small',body,tr('Zapisz zmiany przed edycją w innej karcie.','Save your changes before editing in another tab.'));
+        }
+        title(tr('Publiczna strona','Public page'));
+        el('p',body,tr('Sprawdzenie pobiera HTML bez logowania. Nie obejmuje niezapisanych zmian.','Checks the HTML without signing in. Excludes unsaved changes.'));
+        const run=el('button',body,tr('Sprawdź opublikowaną wersję','Check published version'));
+        const live=el('div',body);
+        live.setAttribute('role','status');
+        if(!c.publishedUrl){
+            run.hidden=true;
+            el('small',live,tr('Brak publicznego adresu do sprawdzenia.','No public URL available.'));
+        }
+        run.onclick=async()=>{
+            live.replaceChildren();
+            live.textContent=tr('Sprawdzam…','Checking…');
+            run.disabled=true;
+            const controller=new AbortController();
+            const limit=setTimeout(()=>controller.abort(),12000);
+            try {
+                const url=new URL(c.publishedUrl,location.href);
+                if(url.origin!==location.origin||url.searchParams.has('wwm_canvas'))throw Error();
+                const response=await fetch(url,{credentials:'omit',mode:'same-origin',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal});
+                if(!response.ok||!response.headers.get('content-type')?.includes('text/html'))throw Error();
+                const html=await response.text();
+                if(html.length>6000000)throw Error();
+                // Use an inert template. Never import fetched elements into the admin document.
+                const template=document.createElement('template');
+                template.innerHTML=html;
+                const fragment=template.content;
+                const values=(q,attr)=>Array.from(fragment.querySelectorAll(q))
+                    .filter(n=>!n.closest('svg,math,noscript')).map(n=>(attr?n.getAttribute(attr):n.textContent)?.trim()||'');
+                live.replaceChildren();
+                const inspect=(name,arr)=>{
+                    const count=arr.length;
+                    const value=arr[0]||tr('Brak wartości','Missing value');
+                    entry(live,name+' × '+count,count>1 ? arr.join(' · '):value,count!==1||!arr[0]);
+                };
+                inspect(tr('Tytuł','Title'),values('title'));
+                inspect(tr('Opis meta','Meta description'),values('meta[name="description" i]','content'));
+                const canonical=values('link[rel~="canonical" i]','href');
+                inspect('Canonical',canonical);
+                if(canonical.some(v=>v.includes('wwm_canvas')))entry(live,'Canonical',tr('Adres podglądu w metadanych','Preview URL in metadata'),true);
+                const directives=[...values('meta[name="robots" i],meta[name="googlebot" i]','content'),response.headers.get('x-robots-tag')].filter(Boolean);
+                entry(live,'Robots + X-Robots-Tag',directives.join(' · ')||tr('Brak jawnej dyrektywy','No explicit directive'),/\b(noindex|none)\b/i.test(directives.join(' ')));
+                entry(live,'Open Graph · og:image',values('meta[property="og:image" i]','content').join(' · ')||tr('Brak','None'));
+                const schema=values('script[type="application/ld+json" i]');
+                const invalid=schema.filter(s=>{try{JSON.parse(s);return false;}catch(_){return true;}}).length;
+                entry(live,'JSON-LD × '+schema.length,invalid?tr('Niepoprawny JSON: ','Invalid JSON: ')+invalid:tr('Kontrola składni, bez walidacji schematu.','Syntax check only. Schema not validated.'),!!invalid);
+                entry(live,'H1 × '+values('h1').length,values('h1').join(' · ')||tr('Brak','None'),values('h1').length!==1);
+            } catch(_){
+                live.textContent=tr('Nie udało się odczytać publicznego HTML. Sprawdź dostępność strony, domenę i przekierowania.','Could not read public HTML. Check availability, origin and redirects.');
+            } finally {clearTimeout(limit);run.disabled=false;}
+        };
+        title(tr('Treść w podglądzie','Preview content'));
+        const doc=frame.contentDocument;
+        if(doc?.body && ready){
+            const headings=[...doc.querySelectorAll('h1,h2,h3,h4,h5,h6')];
+            const h1=headings.filter(h=>h.tagName==='H1');
+            entry(body,'H1 × '+h1.length,h1.map(n=>n.textContent.trim()).join(' · ')||tr('Sprawdź główny nagłówek strony.','Review the page heading.'),h1.length!==1);
+            const skipped=headings.filter((n,i)=>i&&Number(n.tagName[1])>Number(headings[i-1].tagName[1])+1);
+            const imgs=[...doc.images];
+            const missing=imgs.filter(i=>!i.hasAttribute('alt'));
+            const empty=imgs.filter(i=>i.hasAttribute('alt')&&!i.alt.trim());
+            const links=[...doc.querySelectorAll('a[href]')].filter(a=>!a.textContent.trim()&&!a.getAttribute('aria-label')&&!a.getAttribute('aria-labelledby')&&!a.querySelector('img[alt]:not([alt=""])'));
+            for(const [name,items] of [[tr('Pominięte poziomy nagłówków','Skipped heading levels'),skipped],[tr('Obrazy bez ALT','Images without alt'),missing],[tr('Pusty ALT, sprawdź czy obraz jest dekoracyjny','Empty alt, check if decorative'),empty],[tr('Linki bez widocznej etykiety','Links without an apparent label'),links]]){
+                const line=el('section',body);
+                el('b',line,name+' · '+items.length);
+                if(items.length)line.className='attention';
+                const ids=new Set(items.map(n=>n.closest('.wwm-edit')?.dataset.id).filter(id=>nodes.has(id)));
+                for (const id of ids) {
+                    const button=el('button',line,names[nodes.get(id).field.type]+' #'+id);
+                    button.onclick=()=>{report.close();if(preview)togglePreview();setTab('content');$('#find').value='';select(id,true);};
+                }
+            }
+        }
+        el('p',body,tr('Są to wskazówki do sprawdzenia. Stan indeksowania znajdziesz w Google Search Console.','These are review prompts. Check index status in Google Search Console.'));
+        if(Object.keys(state).length)entry(body,'WWM',tr('Podmiany WWM widać w HTML, lecz narzędzia czytające bazę WordPressa mogą widzieć oryginał.','WWM overrides affect HTML. Database readers may still see the original.'),true);
+        report.showModal();
+        body.scrollTop=0;
+    };
+    $('#seoCheck').onclick=openSEO;
     const dialog = el('dialog',root);
     dialog.setAttribute('aria-label',tr('Szybkie polecenia','Quick commands'));
     const query = el('input',dialog);
@@ -345,7 +450,7 @@
     }
     function commands(){
         const rows=[
-            ['preview', 'P'],['tree','Ctrl F'],['inspector',''],['desktop',''],['tablet',''],['phone',''],['fit',''],
+            ['seoCheck',''],['preview', 'P'],['tree','Ctrl F'],['inspector',''],['desktop',''],['tablet',''],['phone',''],['fit',''],
             ['versions',''],['undo','Ctrl Z'],['redo','Ctrl ⇧ Z'],['save','Ctrl S'],['native','']
         ];
         results.replaceChildren();
@@ -403,6 +508,7 @@
         if(event.key==='Enter') $('.items .leaf')?.click();
     });
     function shortcuts(event){
+        if(report.open)return;
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase()==='k') { event.preventDefault();palette();return; }
         if (dialog.open) return;
         if(event.defaultPrevented || event.target.closest?.('input,textarea,select,[contenteditable=true]') && event.key!=='Escape') return;
@@ -672,13 +778,13 @@
         try {
             const notice = sessionStorage.getItem('wwm.notice.' + c.id);
             sessionStorage.removeItem('wwm.notice.' + c.id);
-            if (notice) say(({wwm:tr('Zapisano w WWM.', "Saved in WWM."),elementor:tr('Zapisano w Elementorze. Kopię znajdziesz w historii.', "Saved in Elementor. See history for the backup."),restore:tr('Przywrócono dane Elementora.', "Elementor data restored.")})[notice]);
+            if (notice) say(({preserved:tr('Zapis w Elementorze wykonany. Sprawdź odrębną treść WordPressa.','Saved to Elementor. Check separate WordPress content.'),wwm:tr('Zapisano w WWM.', "Saved in WWM."),elementor:tr('Zapisano w Elementorze. Kopię znajdziesz w historii.', "Saved in Elementor. See history for the backup."),restore:tr('Przywrócono dane Elementora.', "Elementor data restored.")})[notice]);
         } catch (_) {}
         if (!nodes.size) say(tr('Brak rozpoznanych widżetów. Sprawdź, czy strona używa treści statycznej.', "No recognised widgets. Check whether the content is static."));
     };
     frame.src = c.preview;
     function edits(event) {
-        if (dialog.open || !(event.ctrlKey || event.metaKey) || saving || !ready) return;
+        if (dialog.open || report.open || !(event.ctrlKey || event.metaKey) || saving || !ready) return;
         const k = event.key.toLowerCase();
         if (k === 's') { event.preventDefault(); $('#save').click(); }
         if (k === 'z' && !event.target.matches('textarea,input')) {
@@ -711,7 +817,7 @@
             clearTimeout(timer);
             c.live = copy(state);
             try { sessionStorage.removeItem(key); } catch (_) {}
-            try { sessionStorage.setItem('wwm.notice.' + c.id, mode); } catch (_) {}
+            try { sessionStorage.setItem('wwm.notice.' + c.id, result.data?.synced===false ? 'preserved' : mode); } catch (_) {}
             location.reload();
         } catch (error) {
             saving = false;
