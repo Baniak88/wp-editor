@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: WWM Content Editor
- * Description: Przenosi wybrane treści z Elementora do edytora blokowego na nowej stronie.
- * Version: 0.1.0
+ * Description: Edycja tekstu ze stylami Elementora, kopie blokowe i studio HTML.
+ * Version: 0.2.0
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Author: Worcester Web Maker
@@ -106,7 +106,7 @@ add_action( 'enqueue_block_editor_assets', function () {
     ];
     wp_enqueue_script( 'wwm-content', plugins_url( 'import.js', __FILE__ ),
         [ 'wp-blocks', 'wp-block-library', 'wp-data', 'wp-dom-ready', 'wp-editor', 'wp-components', 'wp-element' ],
-        '0.1.0', true );
+        '0.2.0', true );
     wp_add_inline_script( 'wwm-content', 'window.wwmImport=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
 } );
 
@@ -153,3 +153,4 @@ add_action( 'admin_post_wwm_draft', function () {
     wp_safe_redirect( admin_url( 'post.php?action=edit&post=' . $id ) );
     exit;
 } );
+require_once __DIR__ . '/text.php';
